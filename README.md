@@ -6,7 +6,8 @@ A multi-module **Spring Boot + PostgreSQL 19 beta** learning project. One shared
 
 ![Architecture diagram](image/architecture-diagram.png)
 
-## <span style="color:hsl(150,80%,58%)">Table of Contents</span>
+<a id="table-of-contents"></a>
+## <span style="color:hsl(150,80%,58%)"><a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of Contents"></a></span>
 
 1. 📦 [Modules](#1-modules)
 2. 🚀 [Quick Start](#2-quick-start)
@@ -16,7 +17,7 @@ A multi-module **Spring Boot + PostgreSQL 19 beta** learning project. One shared
 ---
 
 <a id="1-modules"></a>
-## <span style="color:hsl(287,80%,58%)">1. 📦 Modules</span>
+## <span style="color:hsl(287,80%,58%)">1. 📦 <a name="h-01-modules"><img src="images/icons/heading/README/01-modules.svg" height="36" align="middle" alt="Modules"></a></span>
 
 | Module                                     | Port | Schema   | What it covers                                                                                                                                                                                                                                                                         |
 |--------------------------------------------|------|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -26,7 +27,7 @@ A multi-module **Spring Boot + PostgreSQL 19 beta** learning project. One shared
 > ⚠️ SQL/PGQ was [reverted from PostgreSQL 19 in 19beta4](https://www.postgresql.org/about/news/postgresql-19-beta-4-released-3386/) (September 2026) and will not ship in the 19 release, so `docker-compose.yml` stays pinned to `postgres:19beta3`. `database-core` itself needs nothing newer than PostgreSQL 14.
 
 <a id="2-quick-start"></a>
-## <span style="color:hsl(65,80%,50%)">2. 🚀 Quick Start</span>
+## <span style="color:hsl(65,80%,50%)">2. 🚀 <a name="h-02-quick-start"><img src="images/icons/heading/README/02-quick-start.svg" height="36" align="middle" alt="Quick Start"></a></span>
 
 Needs JDK 27 (the build compiles for release 27, inherited from super-pom 1.2.0), Maven 3.9+ and Docker.
 
@@ -43,7 +44,7 @@ mvn -pl database-graph spring-boot:run   # http://localhost:8081
 ```
 
 <a id="3-database-connection"></a>
-## <span style="color:hsl(202,80%,58%)">3. 🔌 Database Connection</span>
+## <span style="color:hsl(202,80%,58%)">3. 🔌 <a name="h-03-database-connection"><img src="images/icons/heading/README/03-database-connection.svg" height="36" align="middle" alt="Database Connection"></a></span>
 
 | Property | Value        |
 |----------|--------------|
@@ -54,7 +55,7 @@ mvn -pl database-graph spring-boot:run   # http://localhost:8081
 | Password | `postgres`   |
 
 <a id="4-repository-layout"></a>
-## <span style="color:hsl(340,80%,58%)">4. 🏗️ Repository Layout</span>
+## <span style="color:hsl(340,80%,58%)">4. 🏗️ <a name="h-04-repository-layout"><img src="images/icons/heading/README/04-repository-layout.svg" height="36" align="middle" alt="Repository Layout"></a></span>
 
 ```
 learning-database/

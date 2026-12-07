@@ -5,7 +5,8 @@
 The core module of the [learning-database](../README.md) multi-module project, covering **SQL interview questions** and every major **Spring Data JPA concept**.  
 All tables are created and seeded automatically by Flyway on startup.
 
-## <span style="color:hsl(207,80%,58%)">Table of Contents</span>
+<a id="table-of-contents"></a>
+## <span style="color:hsl(207,80%,58%)"><a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of Contents"></a></span>
 
 - 📌 [What database-core does](#what-database-core-does)
 - 💡 [Why this project exists](#why-this-project-exists)
@@ -60,7 +61,8 @@ All tables are created and seeded automatically by Flyway on startup.
 7. 🗄️ [Connect to the Database](#7-connect-to-the-database)
 8. 🌐 [REST API Endpoints](#8-rest-api-endpoints)
 
-## <span style="color:hsl(344,80%,58%)">What database-core does</span>
+<a id="what-database-core-does"></a>
+## <span style="color:hsl(344,80%,58%)"><a name="h-00-what-database-core-does"><img src="images/icons/heading/README/00-what-database-core-does.svg" height="36" align="middle" alt="What database-core does"></a></span>
 
 `database-core` is a runnable Spring Boot application (port **8080**) that owns the `public` schema of the shared `learningdb` database (the `postgres:19beta3` container from the root `docker-compose.yml` — nothing in this module needs more than PostgreSQL 14). It bundles four things into one module:
 
@@ -71,7 +73,8 @@ All tables are created and seeded automatically by Flyway on startup.
 
 Its sibling module [`database-graph`](../database-graph/README.md) covers SQL/PGQ property-graph queries — available only in the PostgreSQL 19 betas up to 19beta3, reverted before the 19 release — and lives in its own `graph` schema of the same database.
 
-## <span style="color:hsl(122,80%,58%)">Why this project exists</span>
+<a id="why-this-project-exists"></a>
+## <span style="color:hsl(122,80%,58%)"><a name="h-00-why-this-project-exists"><img src="images/icons/heading/README/00-why-this-project-exists.svg" height="36" align="middle" alt="Why this project exists"></a></span>
 
 Most tutorials teach JPA or SQL in isolation, with toy examples that never touch the messy edges you actually run into in production: what happens when two transactions update the same row at the same time, why a perfectly reasonable-looking loop over a [`@OneToMany`][OneToMany] collection quietly turns into hundreds of SQL statements, or why an `INSERT` inside a rolled-back transaction can still leave an audit trail behind. This repository is built the other way around: every concept below is backed by a real, runnable table, entity, repository, or service class in `src/main/java`, seeded by a real Flyway migration in `src/main/resources/db/migration`. Nothing in this document describes a feature that isn't present in the code — every code block is either copied verbatim from a source file (with the exact file and line range noted) or is the literal SQL Hibernate/Flyway generates for that code.
 
@@ -119,7 +122,7 @@ At startup, Flyway inspects `db/migration`, compares each script's checksum agai
 
 
 <a id="1-quick-start"></a>
-## <span style="color:hsl(37,80%,58%)">1. 🚀 Quick Start</span>
+## <span style="color:hsl(37,80%,58%)">1. 🚀 <a name="h-01-quick-start"><img src="images/icons/heading/README/01-quick-start.svg" height="36" align="middle" alt="Quick Start"></a></span>
 
 ### <span style="color:hsl(174,80%,58%)">Prerequisites</span>
 
@@ -159,7 +162,7 @@ mvn -pl database-core spring-boot:run
 ---
 
 <a id="2-project-structure"></a>
-## <span style="color:hsl(227,80%,58%)">2. 🏗️ Project Structure</span>
+## <span style="color:hsl(227,80%,58%)">2. 🏗️ <a name="h-02-project-structure"><img src="images/icons/heading/README/02-project-structure.svg" height="36" align="middle" alt="Project Structure"></a></span>
 
 ```
 learning-database/
@@ -217,7 +220,7 @@ learning-database/
 ---
 
 <a id="3-flyway-migrations"></a>
-## <span style="color:hsl(4,80%,58%)">3. 🗄️ Flyway Migrations</span>
+## <span style="color:hsl(4,80%,58%)">3. 🗄️ <a name="h-03-flyway-migrations"><img src="images/icons/heading/README/03-flyway-migrations.svg" height="36" align="middle" alt="Flyway Migrations"></a></span>
 
 Flyway is a **schema-as-code / migration-based** tool: instead of a DBA hand-editing the schema (or an ORM's `ddl-auto=update` silently guessing at changes), every structural change to the database is captured as an immutable, version-numbered SQL script committed to source control alongside the application code. This matters for a few concrete reasons this repo actually exercises:
 
@@ -269,7 +272,7 @@ Each script only ever runs once per database (tracked by version number in `flyw
 ---
 
 <a id="4-sql-interview-query-problems"></a>
-## <span style="color:hsl(142,80%,58%)">4. 🗄️ SQL Interview Query Problems</span>
+## <span style="color:hsl(142,80%,58%)">4. 🗄️ <a name="h-04-sql-interview-query-problems"><img src="images/icons/heading/README/04-sql-interview-query-problems.svg" height="36" align="middle" alt="SQL Interview Query Problems"></a></span>
 
 Connect to the database and run queries from `interview-queries.sql`, or paste them directly below.
 
@@ -572,7 +575,7 @@ Sushi Star  |       4       |     4       ← 4 ratings, all ≥ 4 ✅
 ---
 
 <a id="5-spring-data-jpa-concepts"></a>
-## <span style="color:hsl(214,80%,58%)">5. 🗄️ Spring Data JPA Concepts</span>
+## <span style="color:hsl(214,80%,58%)">5. 🗄️ <a name="h-05-spring-data-jpa-concepts"><img src="images/icons/heading/README/05-spring-data-jpa-concepts.svg" height="36" align="middle" alt="Spring Data JPA Concepts"></a></span>
 
 ---
 
@@ -2544,7 +2547,7 @@ spring.jpa.properties.hibernate:
 ---
 
 <a id="6-database-schema-overview"></a>
-## <span style="color:hsl(277,80%,58%)">6. 🗄️ Database Schema Overview</span>
+## <span style="color:hsl(277,80%,58%)">6. 🗄️ <a name="h-06-database-schema-overview"><img src="images/icons/heading/README/06-database-schema-overview.svg" height="36" align="middle" alt="Database Schema Overview"></a></span>
 
 The tables below fall into two families: the **interview-question schema** (`departments`, `employees`, `emp_test`, `scores`, `deliveries` — flat, denormalized, built purely to host the SQL problems in §4) and the **JPA-concept schema** (everything from `V6` onward — deliberately shaped to exercise a specific mapping feature per table group). Grouped by Flyway migration and by the JPA concept each group demonstrates:
 
@@ -2735,7 +2738,7 @@ erDiagram
 ---
 
 <a id="7-connect-to-the-database"></a>
-## <span style="color:hsl(245,80%,58%)">7. 🗄️ Connect to the Database</span>
+## <span style="color:hsl(245,80%,58%)">7. 🗄️ <a name="h-07-connect-to-the-database"><img src="images/icons/heading/README/07-connect-to-the-database.svg" height="36" align="middle" alt="Connect to the Database"></a></span>
 
 ```bash
 # psql CLI (the container publishes PostgreSQL on host port 5433)
@@ -2764,7 +2767,7 @@ Password: postgres
 ---
 
 <a id="8-rest-api-endpoints"></a>
-## <span style="color:hsl(22,80%,58%)">8. 🌐 REST API Endpoints</span>
+## <span style="color:hsl(22,80%,58%)">8. 🌐 <a name="h-08-rest-api-endpoints"><img src="images/icons/heading/README/08-rest-api-endpoints.svg" height="36" align="middle" alt="REST API Endpoints"></a></span>
 
 Every JPA/JDBC feature in §5 is exposed as a REST endpoint so it can be exercised with `curl` while watching the SQL log (`show-sql=true`). One controller per feature package (`employee/controller`, `product/controller`, …).
 
