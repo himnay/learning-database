@@ -975,15 +975,15 @@ erDiagram
 
 </ul>
 
-**File:** `VehicleEntity.java` → `CarEntity.java`, `MotorcycleEntity.java`
+**File:** `VehicleEntityInheritanceType.java` → `CarEntity.java`, `MotorcycleEntity.java`
 
 ```java
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "dtype")
-public abstract class VehicleEntity { ... }
+public abstract class VehicleEntityInheritanceType { ... }
 
 @DiscriminatorValue("Car")
-public class CarEntity extends VehicleEntity { Integer numDoors; }
+public class CarEntity extends VehicleEntityInheritanceType { Integer numDoors; }
 ```
 
 #### <span style="color:hsl(32,80%,58%)">Strategy 3: JOINED</span>
@@ -1028,14 +1028,14 @@ Loading a `CreditCardPaymentEntity` requires Hibernate to `JOIN payment ON payme
 
 </ul>
 
-**File:** `PaymentEntity.java` → `CreditCardPaymentEntity.java`, `BankTransferPaymentEntity.java`
+**File:** `PaymentEntityInheritanceType.java` → `CreditCardPaymentEntity.java`, `BankTransferPaymentEntity.java`
 
 ```java
 @Inheritance(strategy = InheritanceType.JOINED)
-public abstract class PaymentEntity { ... }
+public abstract class PaymentEntityInheritanceType { ... }
 
 @PrimaryKeyJoinColumn(name = "id")
-public class CreditCardPaymentEntity extends PaymentEntity { ... }
+public class CreditCardPaymentEntity extends PaymentEntityInheritanceType { ... }
 ```
 
 #### <span style="color:hsl(169,80%,58%)">Strategy 4: TABLE_PER_CLASS</span>
@@ -1061,21 +1061,21 @@ erDiagram
     }
 ```
 
-A polymorphic query such as `SELECT a FROM AnimalEntity a` cannot use a simple `JOIN` (there is no shared table) nor a discriminator column (there is no shared table for one to live on) — Hibernate is forced to generate a `SELECT ... FROM dog UNION ALL SELECT ... FROM cat`, re-executing and merging both tables' full contents on every polymorphic query.
+A polymorphic query such as `SELECT a FROM AnimalEntityInheritanceType a` cannot use a simple `JOIN` (there is no shared table) nor a discriminator column (there is no shared table for one to live on) — Hibernate is forced to generate a `SELECT ... FROM dog UNION ALL SELECT ... FROM cat`, re-executing and merging both tables' full contents on every polymorphic query.
 
 <ul>
 
-- Polymorphic queries (`SELECT a FROM AnimalEntity a`) use `UNION ALL` — slow on large tables
+- Polymorphic queries (`SELECT a FROM AnimalEntityInheritanceType a`) use `UNION ALL` — slow on large tables
 - IDs must be globally unique across all subclass tables → use a shared sequence
 - Rarely the best choice; prefer JOINED or SINGLE_TABLE
 
 </ul>
 
-**File:** `AnimalEntity.java` → `DogEntity.java`, `CatEntity.java`
+**File:** `AnimalEntityInheritanceType.java` → `DogEntity.java`, `CatEntity.java`
 
 ```java
 @Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
-public abstract class AnimalEntity {
+public abstract class AnimalEntityInheritanceType {
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "animal_seq_gen")
     @SequenceGenerator(name = "animal_seq_gen", sequenceName = "animal_seq", allocationSize = 1)
     private Long id;
