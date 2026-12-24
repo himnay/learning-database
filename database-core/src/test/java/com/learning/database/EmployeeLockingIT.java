@@ -1,11 +1,17 @@
 package com.learning.database;
 
 import com.learning.database.employee.entity.EmployeeEntity;
+import com.learning.database.employee.repository.EmployeeRepository;
 import com.learning.database.employee.service.EmployeeService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -16,7 +22,7 @@ import java.util.NoSuchElementException;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** All 14 Flyway migrations against real PostgreSQL, plus the row-locking demos. */
+/** The row-locking demos against real PostgreSQL. */
 @SpringBootTest
 @Testcontainers
 class EmployeeLockingIT {
@@ -27,6 +33,15 @@ class EmployeeLockingIT {
 
     @Autowired
     EmployeeService employees;
+
+    @Autowired
+    EmployeeRepository repository;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @Autowired
+    PlatformTransactionManager transactionManager;
 
     @Test
     void sharedLockReadRunsInAWritableTransaction() {
@@ -55,5 +70,31 @@ class EmployeeLockingIT {
         assertThatThrownBy(() -> employees.readWithSharedLock(9_999))
                 .isInstanceOf(NoSuchElementException.class)
                 .hasMessage("Employee not found: 9999");
+    }
+
+    @Test
+    void lockQueryNeedsATransaction() {
+        assertThatThrownBy(() -> repository.findByIdForUpdate(1))
+                .isInstanceOf(InvalidDataAccessApiUsageException.class)
+                .hasMessageContaining("No active transaction");
+    }
+
+    @Test
+    void writeLockBlocksOtherWritersButNotForeignKeyChecks() {
+        new TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
+            repository.findByIdForUpdate(3);
+
+            assertThatThrownBy(() -> lockFromAnotherTransaction(3, "FOR SHARE"))
+                    .hasMessageContaining("could not obtain lock on row");
+            lockFromAnotherTransaction(3, "FOR KEY SHARE");   // the lock a foreign-key check takes
+        });
+    }
+
+    /** NOWAIT: fail at once where a real caller would wait for the lock. */
+    private void lockFromAnotherTransaction(int empId, String lock) {
+        TransactionTemplate other = new TransactionTemplate(transactionManager);
+        other.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        other.executeWithoutResult(tx -> jdbc.queryForList(
+                "SELECT emp_id FROM employees WHERE emp_id = ? " + lock + " NOWAIT", empId));
     }
 }

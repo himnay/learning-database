@@ -63,7 +63,7 @@ public class ShopGraphService {
 
     /**
      * Product recommendations: two hops over the self-referencing weighted
-     * related_to edge, filtering on an edge property (weight).
+     * related_to edge, filtering the first hop on an edge property (weight).
      */
     public List<Map<String, Object>> recommendations(String productName, double minWeight) {
         return jdbc.queryForList("""
@@ -75,28 +75,30 @@ public class ShopGraphService {
                     COLUMNS (c.name AS rec_name, c.category AS rec_category)
                 )
                 WHERE rec_name <> ?
+                ORDER BY rec_name
                 """, productName, minWeight, productName);
     }
 
     /**
      * GRAPH_TABLE output is an ordinary row set — mix it freely with CTEs,
-     * joins and aggregation of classic SQL.
+     * joins and aggregation of classic SQL. The sum is grouped and joined by
+     * customer_id, because two customers may share a name.
      */
     public List<Map<String, Object>> topCustomersBySpend() {
         return jdbc.queryForList("""
                 WITH spend AS (
-                    SELECT customer, SUM(price * quantity) AS total
+                    SELECT customer_id, SUM(price * quantity) AS total
                     FROM GRAPH_TABLE (graph.myshop
                         MATCH (c IS customer)-[IS has_placed]->(o IS "order")
                               -[i IS contains]->(p IS product)
-                        COLUMNS (c.name AS customer, i.quantity AS quantity,
+                        COLUMNS (c.customer_id AS customer_id, i.quantity AS quantity,
                                  p.price AS price)
                     )
-                    GROUP BY customer
+                    GROUP BY customer_id
                 )
                 SELECT c.name, COALESCE(s.total, 0) AS total_spend
                 FROM graph.customers c
-                LEFT JOIN spend s ON s.customer = c.name
+                LEFT JOIN spend s ON s.customer_id = c.customer_id
                 ORDER BY total_spend DESC, name
                 """);
     }

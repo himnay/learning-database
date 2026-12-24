@@ -5,6 +5,7 @@ import com.learning.database.product.service.ProductService;
 
 import jakarta.persistence.criteria.*;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.query.EscapeCharacter;
 
 import java.math.BigDecimal;
 
@@ -24,14 +25,12 @@ import java.math.BigDecimal;
  */
 public class ProductSpecification {
 
-    /** Returns whether category. */
     public static Specification<ProductEntity> hasCategory(String category) {
         return (root, query, cb) ->
             category == null ? cb.conjunction()
                              : cb.equal(root.get("category"), category);
     }
 
-    /** Returns the price between. */
     public static Specification<ProductEntity> priceBetween(BigDecimal min, BigDecimal max) {
         return (root, query, cb) -> {
             if (min == null && max == null) return cb.conjunction();
@@ -41,11 +40,14 @@ public class ProductSpecification {
         };
     }
 
-    /** Returns the name contains. */
+    /** Case-insensitive substring match. A % or _ in the keyword is matched literally. */
     public static Specification<ProductEntity> nameContains(String keyword) {
-        return (root, query, cb) ->
-            keyword == null ? cb.conjunction()
-                            : cb.like(cb.lower(root.get("name")), "%" + keyword.toLowerCase() + "%");
+        return (root, query, cb) -> {
+            if (keyword == null) return cb.conjunction();
+            EscapeCharacter escape = EscapeCharacter.DEFAULT;   // turns 50% into 50\%
+            return cb.like(cb.lower(root.get("name")),
+                    "%" + escape.escape(keyword.toLowerCase()) + "%", escape.getEscapeCharacter());
+        };
     }
 
     public static Specification<ProductEntity> isNotDeleted() {

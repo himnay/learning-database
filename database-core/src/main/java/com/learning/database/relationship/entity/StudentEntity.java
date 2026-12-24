@@ -5,8 +5,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
  * Owning side of ManyToMany bidirectional.
@@ -43,15 +43,15 @@ public class StudentEntity {
         inverseJoinColumns = @JoinColumn(name = "course_id")
     )
     @JsonIgnoreProperties("students")  // when serializing, skip courses[].students to break the loop
-    private List<CourseEntity> courses = new ArrayList<>();
+    // A Set, not a List: when a List without an order column changes, Hibernate deletes all of the
+    // student's join rows and inserts them again. With a Set it writes only the difference.
+    private Set<CourseEntity> courses = new LinkedHashSet<>();
 
-    /** Handles enroll. */
     public void enroll(CourseEntity course) {
         courses.add(course);
         course.getStudents().add(this);
     }
 
-    /** Handles drop. */
     public void drop(CourseEntity course) {
         courses.remove(course);
         course.getStudents().remove(this);

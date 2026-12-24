@@ -22,7 +22,7 @@ public interface ProductRepository
                 JpaSpecificationExecutor<ProductEntity> {
 
     /**
-     * Finds all products belonging to the given category.
+     * Finds all products belonging to the given category, soft-deleted ones included.
      *
      * @param category the category to filter by
      * @return list of products matching the category
@@ -30,7 +30,7 @@ public interface ProductRepository
     List<ProductEntity> findByCategory(String category);
 
     /**
-     * Finds all products with the given priority.
+     * Finds all products with the given priority, soft-deleted ones included.
      *
      * @param priority the priority to filter by
      * @return list of products matching the priority
@@ -54,13 +54,13 @@ public interface ProductRepository
     Page<ProductEntity>  findByDeletedFalse(Pageable pageable);
 
     /**
-     * Finds products by category as a scrollable slice.
+     * Finds non-deleted products by category, one slice at a time.
      *
      * @param category the category to filter by
      * @param pageable paging and sorting information
-     * @return slice of products matching the category
+     * @return slice of non-deleted products matching the category
      */
-    Slice<ProductEntity> findByCategory(String category, Pageable pageable);
+    Slice<ProductEntity> findByCategoryAndDeletedFalse(String category, Pageable pageable);
 
     /**
      * Finds the top 10 non-deleted products using keyset-based scrolling
@@ -91,27 +91,26 @@ public interface ProductRepository
 
     /**
      * Bulk price update — far more efficient than loading + saving each entity.
-     * clearAutomatically = true clears the first-level cache post-update,
-     * ensuring subsequent loads return fresh data rather than stale cached values.
+     * The flags and VERSIONED are explained at EmployeeRepository.updateSalaryByDepartment.
      *
      * @param category the category whose products' prices are adjusted
      * @param factor the multiplier applied to the current price
      * @return the number of rows updated
      */
     @Transactional
-    @Modifying(clearAutomatically = true)
-    @Query("UPDATE ProductEntity p SET p.price = p.price * :factor WHERE p.category = :category AND p.deleted = false")
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE VERSIONED ProductEntity p SET p.price = p.price * :factor WHERE p.category = :category AND p.deleted = false")
     int adjustPriceByCategory(@Param("category") String category, @Param("factor") BigDecimal factor);
 
     /**
      * Bulk soft-delete by category using JPQL (alternative to calling @SQLDelete per entity).
      *
      * @param category the category whose products are marked deleted
-     * @return the number of rows updated
+     * @return the number of products that were active until now
      */
     @Transactional
-    @Modifying(clearAutomatically = true)
-    @Query("UPDATE ProductEntity p SET p.deleted = true WHERE p.category = :category")
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE VERSIONED ProductEntity p SET p.deleted = true WHERE p.category = :category AND p.deleted = false")
     int softDeleteByCategory(@Param("category") String category);
 
     /**
@@ -140,6 +139,10 @@ public interface ProductRepository
      * Requires a unique constraint on the conflict target (product_name_unique, V11).
      * JPA has no portable upsert; save() is select-then-insert/update (2 round trips,
      * race-prone). ON CONFLICT is atomic and a single statement.
+     * <p>
+     * A soft-deleted product still occupies its name, so the update path also brings it back;
+     * otherwise the call would report success for a product nobody can see. Like every native
+     * statement this one bypasses auditing: createdDate and lastModifiedDate stay as they are.
      *
      * @param name the product name (conflict target)
      * @param price the price to insert, or to set on conflicting row
@@ -154,6 +157,7 @@ public interface ProductRepository
             ON CONFLICT (name) DO UPDATE SET
                 price    = EXCLUDED.price,
                 category = EXCLUDED.category,
+                deleted  = false,
                 version  = product.version + 1
             """)
     int upsertProduct(@Param("name") String name,

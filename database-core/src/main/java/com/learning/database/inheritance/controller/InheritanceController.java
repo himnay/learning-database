@@ -23,7 +23,7 @@ import java.util.List;
  *   /vehicles  SINGLE_TABLE     — one table + dtype discriminator; polymorphic query = plain SELECT
  *   /payments  JOINED           — parent + child tables; polymorphic query = JOINs
  *   /animals   TABLE_PER_CLASS  — table per subclass; polymorphic query = UNION ALL (slow)
- *   /computers MappedSuperclass — no polymorphic query possible; each subclass has its own repo
+ *   /computers MappedSuperclass — no polymorphic query possible; each subclass is mapped on its own
  *
  * Watch the SQL log (show-sql=true) while hitting these to see the difference.
  */

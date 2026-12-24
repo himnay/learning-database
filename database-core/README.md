@@ -2,61 +2,48 @@
 
 <img src="../image/spring-logo.png" alt="Spring" width="70"/> <img src="../image/postgresql-logo.png" alt="PostgreSQL" width="70"/>
 
-The core module of the [learning-database](../README.md) multi-module project, covering **SQL interview questions** and every major **Spring Data JPA concept**.  
-All tables are created and seeded automatically by Flyway on startup.
+The core module of the [learning-database](../README.md) project. It is a runnable Spring Boot application (port **8080**) for learning two things side by side: the **SQL** that interviewers like to ask about, and what **Spring Data JPA** really does with a database.
 
 <a id="table-of-contents"></a>
 ## <span style="color:hsl(207,80%,58%)"><a name="h-00-table-of-contents"><img src="images/icons/heading/README/00-table-of-contents.svg" height="36" align="middle" alt="Table of Contents"></a></span>
 
 - 📌 [What database-core does](#what-database-core-does)
-- 💡 [Why this project exists](#why-this-project-exists)
-  - 🏛️ Architecture at a glance
 1. 🚀 [Quick Start](#1-quick-start)
 2. 🏗️ [Project Structure](#2-project-structure)
 3. 🗄️ [Flyway Migrations](#3-flyway-migrations)
 4. 🗄️ [SQL Interview Query Problems](#4-sql-interview-query-problems)
-   - Q1 Employee & Department — JOIN, GROUP BY, MAX
-   - Q2 HAVING vs WHERE
-   - Q3 ROW_NUMBER vs RANK vs DENSE_RANK
-   - Q4 Nth Highest Salary
-   - Q5 Nth Highest Salary with Index
-   - Q6 Pivot Table
-   - Q7 Swap Two Columns
-   - Q8 NTILE()
-   - Q9 LAG() and LEAD()
-   - Q10 Kth Rating in a Restaurant
+   - [Q1 Employee & Department Problem](#q1)
+   - [Q2 Find Departments with More Than X Employees](#q2)
+   - [Q3 ROW_NUMBER() vs RANK() vs DENSE_RANK()](#q3)
+   - [Q4 Find the Nth Highest Salary](#q4)
+   - [Q5 Nth Highest Salary with Index](#q5)
+   - [Q6 Pivot Table (Rows → Columns)](#q6)
+   - [Q7 Swap Two Columns Without a Temp Table](#q7)
+   - [Q8 NTILE() Function](#q8)
+   - [Q9 LAG() and LEAD() Functions](#q9)
+   - [Q10 Find Restaurants with ≥ 4 Ratings and Never Rated Below 4](#q10)
 5. 🗄️ [Spring Data JPA Concepts](#5-spring-data-jpa-concepts)
-   - 5.1 Spring Data Overview
-   - 5.2 JPA vs Hibernate
-   - 5.3 CrudRepository vs JpaRepository
-   - 5.4 Relationships & Associations
-   - 5.5 Cascade Types
-   - 5.6 Fetch Types & N+1 Problem
-   - 5.7 @JoinColumn vs @JoinTable
-   - 5.8 OrphanRemoval vs CascadeType.REMOVE
-   - 5.9 Inheritance Strategies
-   - 5.10 Projections
-   - 5.11 Dynamic Queries — JPA Specification
-   - 5.12 Dynamic Queries — Query By Example (QBE)
-   - 5.13 @Embeddable & @EmbeddedId (Composite Keys)
-   - 5.14 Spring Data Auditing
-   - 5.15 Soft Delete
-   - 5.16 Paging, Sorting & Slicing
-   - 5.17 Stored Procedures & DB Functions
-   - 5.18 JDBC — RowMapper, ResultSetExtractor, RowCallbackHandler
-   - 5.19 NamedParameterJdbcTemplate
-   - 5.20 Connection Pool (HikariCP)
-   - 5.21 @EntityGraph — Eager-Loading Graphs
-   - 5.22 @Lock — Pessimistic & Optimistic Locking
-   - 5.23 @Modifying — Bulk UPDATE / DELETE
-   - 5.24 @Transactional — Propagation, Isolation, rollbackFor, timeout
-   - 5.25 Window / ScrollPosition API (Keyset Pagination)
-   - 5.26 @SQLRestriction vs @Filter (Soft Delete Approaches)
-   - 5.27 @Convert / AttributeConverter
-   - 5.28 @Formula — Computed Columns
-   - 5.29 @BatchSize and @Fetch(SUBSELECT) — N+1 Alternatives
-   - 5.30 Jackson Serialization — @JsonManagedReference / @JsonBackReference / @JsonIgnoreProperties
-   - 5.31 JdbcTemplate.batchUpdate()
+   - [5.1 JPA, Hibernate and Spring Data](#5-1)
+   - [5.2 Relationships](#5-2)
+   - [5.3 Cascade and orphan removal](#5-3)
+   - [5.4 Composite keys](#5-4)
+   - [5.5 Inheritance](#5-5)
+   - [5.6 Converters](#5-6)
+   - [5.7 Computed fields](#5-7)
+   - [5.8 JSON without endless loops](#5-8)
+   - [5.9 Fetching and the N+1 problem](#5-9)
+   - [5.10 Projections](#5-10)
+   - [5.11 Dynamic queries with Specification](#5-11)
+   - [5.12 Dynamic queries with Query By Example](#5-12)
+   - [5.13 Paging: Page, Slice and Window](#5-13)
+   - [5.14 Auditing](#5-14)
+   - [5.15 Soft delete](#5-15)
+   - [5.16 Bulk updates and upserts](#5-16)
+   - [5.17 Transactions](#5-17)
+   - [5.18 Locking](#5-18)
+   - [5.19 Functions and stored procedures](#5-19)
+   - [5.20 JDBC with JdbcTemplate](#5-20)
+   - [5.21 The connection pool](#5-21)
 6. 🗄️ [Database Schema Overview](#6-database-schema-overview)
 7. 🗄️ [Connect to the Database](#7-connect-to-the-database)
 8. 🌐 [REST API Endpoints](#8-rest-api-endpoints)
@@ -64,105 +51,63 @@ All tables are created and seeded automatically by Flyway on startup.
 <a id="what-database-core-does"></a>
 ## <span style="color:hsl(344,80%,58%)"><a name="h-00-what-database-core-does"><img src="images/icons/heading/README/00-what-database-core-does.svg" height="36" align="middle" alt="What database-core does"></a></span>
 
-`database-core` is a runnable Spring Boot application (port **8080**) that owns the `public` schema of the shared `learningdb` database (the `postgres:19beta3` container from the root `docker-compose.yml` — nothing in this module needs more than PostgreSQL 14). It bundles four things into one module:
+Tutorials often show SQL and JPA separately, with examples too small to go wrong. The interesting questions start where the two meet. Why does a harmless loop run hundreds of queries? What happens when two requests change the same row at the same moment? Why did the audit entry survive although the transaction was rolled back?
 
-1. **Schema as code** — 14 Flyway migrations (`V1`–`V14`) create and seed every table, index, stored procedure, and sequence the module uses. No manual setup, fully reproducible.
-2. **SQL interview practice** — 10 classic query problems (window functions, pivot, Nth-highest salary, HAVING vs WHERE, LAG/LEAD, NTILE …) with runnable data in `interview-queries.sql`.
-3. **A complete Spring Data JPA reference** — 31 concepts, each backed by a real entity/repository/service class: relationships, cascades, all four inheritance strategies, projections, Specifications, QBE, composite keys, auditing, soft delete, locking, [`@Transactional`][Transactional] propagation/isolation, keyset pagination, converters, [`@Formula`][Formula], batch fetching, and JDBC ([`JdbcTemplate`][JdbcTemplate], [`NamedParameterJdbcTemplate`][NamedParameterJdbcTemplate], `batchUpdate`).
-4. **Concurrency & infrastructure demos** — HikariCP pool tuning, optimistic/pessimistic locking, and REQUIRES_NEW audit trails that survive rollbacks.
+This module answers such questions with code you can run:
 
-Its sibling module [`database-graph`](../database-graph/README.md) covers SQL/PGQ property-graph queries — available only in the PostgreSQL 19 betas up to 19beta3, reverted before the 19 release — and lives in its own `graph` schema of the same database.
+- **The schema** is built by 15 Flyway migrations, which also insert the sample data. There is nothing to set up by hand.
+- **Ten SQL interview problems** ([section 4](#4-sql-interview-query-problems)) run against that data: window functions, pivot, Nth-highest salary, `HAVING` against `WHERE` and more.
+- **The Spring Data JPA topics** ([section 5](#5-spring-data-jpa-concepts)) each have an entity, repository or service in `src/main/java`.
+- **REST endpoints** ([section 8](#8-rest-api-endpoints)) call those classes. Hibernate's SQL is printed to the log, so you can watch what every call does.
 
-<a id="why-this-project-exists"></a>
-## <span style="color:hsl(122,80%,58%)"><a name="h-00-why-this-project-exists"><img src="images/icons/heading/README/00-why-this-project-exists.svg" height="36" align="middle" alt="Why this project exists"></a></span>
+The tables live in the `public` schema of the shared `learningdb` database. Nothing here needs more than PostgreSQL 14. The container is a PostgreSQL 19 beta only because of the sibling module [`database-graph`](../database-graph/README.md), which has its own `graph` schema.
 
-Most tutorials teach JPA or SQL in isolation, with toy examples that never touch the messy edges you actually run into in production: what happens when two transactions update the same row at the same time, why a perfectly reasonable-looking loop over a [`@OneToMany`][OneToMany] collection quietly turns into hundreds of SQL statements, or why an `INSERT` inside a rolled-back transaction can still leave an audit trail behind. This repository is built the other way around: every concept below is backed by a real, runnable table, entity, repository, or service class in `src/main/java`, seeded by a real Flyway migration in `src/main/resources/db/migration`. Nothing in this document describes a feature that isn't present in the code — every code block is either copied verbatim from a source file (with the exact file and line range noted) or is the literal SQL Hibernate/Flyway generates for that code.
-
-The project sits at the intersection of three layers that most JPA discussions blur together:
-
-1. **The relational model** — how PostgreSQL physically stores rows, indexes, and constraints (Flyway migrations `V1`–`V14`).
-2. **The ORM mapping layer** — how Hibernate/JPA annotations translate Java object graphs into that relational model, and the leaks in that abstraction (N+1 queries, locking, inheritance, auditing).
-3. **The transactional/concurrency layer** — what guarantees the database gives you when multiple requests touch the same data concurrently, and how Spring's [`@Transactional`][Transactional] exposes (and sometimes hides) those guarantees.
-
-### <span style="color:hsl(259,80%,58%)">Architecture at a glance</span>
+### <span style="color:hsl(122,80%,58%)">Architecture at a glance</span>
 
 ```mermaid
 flowchart TB
-    subgraph App["Spring Boot Application"]
+    subgraph App["Spring Boot application"]
         direction TB
-        REPO["Spring Data Repositories<br/>(JpaRepository, JpaSpecificationExecutor)"]
-        SVC["Services<br/>(ProductService, TransactionDemoService,<br/>AuditLogService, JdbcDemoService)"]
-        JDBC["JdbcTemplate / NamedParameterJdbcTemplate<br/>(JdbcDemoService)"]
-        HIB["Hibernate / JPA Provider<br/>(entity mapping, dirty checking,<br/>1st-level cache, lazy proxies)"]
-        SVC --> REPO
-        SVC --> JDBC
-        REPO --> HIB
+        CTRL["Controllers"] --> SVC["Services<br/>(transactions)"]
+        CTRL --> REPO
+        SVC --> REPO["Spring Data repositories"]
+        REPO --> HIB["Hibernate<br/>(entities, dirty checking, SQL)"]
+        SVC --> JDBC["JdbcTemplate<br/>(your own SQL)"]
     end
-
-    subgraph Pool["HikariCP Connection Pool"]
-        CONN1[(conn)]
-        CONN2[(conn)]
-        CONN3[(conn)]
-    end
-
-    subgraph DB["PostgreSQL 19beta3 (Docker)"]
-        TBL[("Tables created &amp;\nseeded by Flyway\nV1 … V14")]
-    end
-
-    HIB --> Pool
-    JDBC --> Pool
-    Pool --> DB
-
-    FLY["Flyway"] -. "runs once at startup,\nbefore the app serves traffic" .-> DB
+    HIB --> POOL["HikariCP connection pool"]
+    JDBC --> POOL
+    POOL --> DB[("PostgreSQL")]
+    FLY["Flyway"] -. "once, before the app accepts requests" .-> DB
 ```
 
-At startup, Flyway inspects `db/migration`, compares each script's checksum against a `flyway_schema_history` table it maintains inside `learningdb`, and applies any migration that hasn't run yet — in strict version order (`V1` → `V14`). Only after all migrations succeed does Spring Boot finish context initialization and start accepting requests. Every table, index, function, and seed row you see in this document is produced by that process — there is no manual setup step.
+A simple read goes from the controller straight to a repository. Where several steps belong together, a service with a transaction stands in between. Hibernate turns the repository call into SQL. `JdbcTemplate` is the shorter road for SQL you write yourself. Both borrow their connections from the same pool.
 
 ---
 
-
 <a id="1-quick-start"></a>
-## <span style="color:hsl(37,80%,58%)">1. 🚀 <a name="h-01-quick-start"><img src="images/icons/heading/README/01-quick-start.svg" height="36" align="middle" alt="Quick Start"></a></span>
+## <span style="color:hsl(259,80%,58%)">1. 🚀 <a name="h-01-quick-start"><img src="images/icons/heading/README/01-quick-start.svg" height="36" align="middle" alt="Quick Start"></a></span>
 
-### <span style="color:hsl(174,80%,58%)">Prerequisites</span>
-
-<ul>
-
-- Docker & Docker Compose
-- Java 27 (the build compiles for release 27, set by super-pom 1.2.0; Spring Boot 4.1 itself needs 17+)
-- Maven 3.9+
-
-</ul>
-
-### <span style="color:hsl(312,80%,58%)">Steps</span>
+You need JDK 27, Maven 3.9+ and Docker.
 
 ```bash
 # 1. Start PostgreSQL (from the repository root)
 docker compose up -d
 
-# 2. Run Spring Boot (Flyway runs migrations automatically)
+# 2. Run the application; Flyway creates and fills the tables
 mvn -pl database-core spring-boot:run
 
-# 3. Application starts on http://localhost:8080
+# 3. Try it
+curl "http://localhost:8080/api/employees/top-earner"
 ```
 
-> Flyway runs **V1 → V14** migrations on startup, creating all tables and seeding all sample data.  
-> Open `interview-queries.sql` in any SQL client and run the queries against `learningdb`.
+To try the SQL problems, open `interview-queries.sql` in any SQL client. [Section 7](#7-connect-to-the-database) has the connection details.
 
-### <span style="color:hsl(89,80%,58%)">Database Connection Details</span>
-
-| Property | Value        |
-|----------|--------------|
-| Host     | `localhost`  |
-| Port     | `5433` (host) |
-| Database | `learningdb` |
-| Username | `postgres`   |
-| Password | `postgres`   |
+`mvn -pl database-core verify` runs the tests. They start their own throwaway PostgreSQL with Testcontainers and don't touch the database above.
 
 ---
 
 <a id="2-project-structure"></a>
-## <span style="color:hsl(227,80%,58%)">2. 🏗️ <a name="h-02-project-structure"><img src="images/icons/heading/README/02-project-structure.svg" height="36" align="middle" alt="Project Structure"></a></span>
+## <span style="color:hsl(37,80%,58%)">2. 🏗️ <a name="h-02-project-structure"><img src="images/icons/heading/README/02-project-structure.svg" height="36" align="middle" alt="Project Structure"></a></span>
 
 ```
 learning-database/
@@ -177,11 +122,11 @@ learning-database/
     └── src/
         ├── main/resources/
         │   ├── application.yml           ← DB config + JPA + HikariCP
-        │   └── db/migration/             ← V1__create_departments.sql … V14__employee_version_column.sql (§3)
+        │   └── db/migration/             ← V1 … V15 (section 3)
         │
         ├── main/java/com/learning/database/
         │   ├── LearningDatabaseApplication.java
-        │   ├── ApiExceptionHandler.java  ← 409 constraint violation / 404 missing id / 400 bad argument
+        │   ├── ApiExceptionHandler.java  ← 409 constraint violation or outdated version / 404 missing id / 400 bad argument
         │   │
         │   ├── audit/
         │   │   ├── config/AuditConfig.java      ← @EnableJpaAuditing + AuditorAware
@@ -212,80 +157,70 @@ learning-database/
         │   ├── transaction/              ← TransactionDemoService (all 7 propagations, 4 isolation levels), AuditLogService
         │   └── jdbc/                     ← JdbcDemoService (RowMapper, ResultSetExtractor, RowCallbackHandler, batchUpdate)
         │
-        └── test/java/com/learning/database/
-            ├── EmployeeLockingIT.java    ← Testcontainers: all migrations + the @Lock demos
-            └── ProductScrollIT.java      ← Testcontainers: offset vs keyset Window scrolling
+        └── test/java/com/learning/database/     ← all against real PostgreSQL (Testcontainers)
+            ├── SchemaIT.java             ← entities match the migrated tables, seed data fits the questions
+            ├── EmployeeLockingIT.java    ← the @Lock demos
+            ├── TransactionDemoIT.java    ← propagation and isolation
+            ├── BulkUpdateIT.java         ← bulk statements, @Version and the persistence context
+            ├── ProductServiceIT.java     ← search, soft delete, upsert, paging
+            ├── ProductScrollIT.java      ← offset and keyset scrolling
+            ├── RelationshipIT.java       ← association mappings
+            └── ApiErrorIT.java           ← 4xx answers
 ```
 
 ---
 
 <a id="3-flyway-migrations"></a>
-## <span style="color:hsl(4,80%,58%)">3. 🗄️ <a name="h-03-flyway-migrations"><img src="images/icons/heading/README/03-flyway-migrations.svg" height="36" align="middle" alt="Flyway Migrations"></a></span>
+## <span style="color:hsl(174,80%,58%)">3. 🗄️ <a name="h-03-flyway-migrations"><img src="images/icons/heading/README/03-flyway-migrations.svg" height="36" align="middle" alt="Flyway Migrations"></a></span>
 
-Flyway is a **schema-as-code / migration-based** tool: instead of a DBA hand-editing the schema (or an ORM's `ddl-auto=update` silently guessing at changes), every structural change to the database is captured as an immutable, version-numbered SQL script committed to source control alongside the application code. This matters for a few concrete reasons this repo actually exercises:
+The application never creates tables itself, and neither do you. Every change to the schema is a numbered SQL file in [`db/migration`](src/main/resources/db/migration), and **Flyway** runs the files that a database hasn't seen yet. So every copy of the database goes through the same steps in the same order.
 
-<ul>
-
-- **Reproducibility** — anyone who clones the repo and runs `docker compose up -d && mvn spring-boot:run` gets byte-for-byte the same schema and seed data, because the migrations are the single source of truth (see `V1`–`V14` below).
-- **Auditability** — Flyway records every applied migration, its checksum, and its execution time in a `flyway_schema_history` table. If a script is edited after being applied, the checksum mismatch causes the next startup to fail loudly rather than silently drift.
-- **Safe incremental evolution** — `V10__additional_columns.sql` demonstrates this directly: rather than rewriting `V8`'s `product` table definition, a brand-new migration *adds* a `priority` column and a new `stock_item` table. Production schemas are never edited retroactively; they only move forward.
-- **Ordering guarantees** — migrations are versioned (`V1`, `V2`, … `V14`) so dependent objects are always created after what they depend on. `V6` (relationship tables) must run before any entity referencing `jpa_customer`/`jpa_order` can be persisted; `V9` (stored procedures) references columns created back in `V2`.
-
-</ul>
+On each start, before the application accepts requests, Flyway does this:
 
 ```mermaid
 flowchart LR
-    START(["App starts"]) --> CHECK{"flyway_schema_history\ntable exists?"}
-    CHECK -- "no" --> CREATE["Create history table"]
-    CHECK -- "yes" --> SCAN
-    CREATE --> SCAN["Scan db/migration/*.sql,\nsort by version"]
-    SCAN --> V1["V1 create_departments"] --> V2["V2 create_employees"] --> V3["V3 create_emp_test"]
-    V3 --> V4["V4 create_scores"] --> V5["V5 create_deliveries"] --> V6["V6 jpa_relationship_tables"]
-    V6 --> V7["V7 jpa_inheritance_tables"] --> V8["V8 jpa_other_tables"] --> V9["V9 stored_procedures"]
-    V9 --> V10["V10 additional_columns"]
-    V10 --> V11["V11 note_table_and_product_unique"] --> V12["V12 fix_sequences_and_priority_case"] --> V13["V13 dept_stats_procedure"]
-    V13 --> V14["V14 employee_version_column"]
-    V14 --> DONE(["Schema ready —\nSpring context finishes,\napp accepts traffic"])
-
-    style CHECK fill:#333,stroke:#999,color:#fff
+    START(["App starts"]) --> CHECK{"Applied files<br/>unchanged?"}
+    CHECK -- "no" --> FAIL["Stop:<br/>startup fails"]
+    CHECK -- "yes" --> RUN["Run the missing files<br/>in order, record each"]
+    RUN --> DONE(["App accepts requests"])
 ```
 
-Each script only ever runs once per database (tracked by version number in `flyway_schema_history`); re-running `mvn spring-boot:run` against an already-migrated database is a no-op for schema changes.
+It records each file with a checksum in the table `flyway_schema_history`. The checksum is why **an applied migration must never be edited**, not even its comments. You correct a mistake with a new migration. V12 and V15 do exactly that.
 
-| Version | File                                  | What it creates                                                                                                                                    |
+| Version | File                                  | What it does                                                                                                                                       |
 |---------|---------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | V1      | `create_departments.sql`              | `departments` table + 4 rows                                                                                                                       |
-| V2      | `create_employees.sql`                | `employees` table + 10 rows across 4 depts                                                                                                         |
+| V2      | `create_employees.sql`                | `employees` table + 10 rows across 4 departments                                                                                                   |
 | V3      | `create_emp_test.sql`                 | `emp_test` table (A/B/C/D + salaries) + salary index                                                                                               |
 | V4      | `create_scores.sql`                   | `scores` table (Aarav/Priya/Rahul, 3 subjects each)                                                                                                |
 | V5      | `create_deliveries.sql`               | `deliveries` table (10 restaurant orders)                                                                                                          |
 | V6      | `jpa_relationship_tables.sql`         | `jpa_address`, `jpa_user`, `jpa_customer`, `jpa_order`, `jpa_student`, `jpa_course`, `jpa_student_course`                                          |
 | V7      | `jpa_inheritance_tables.sql`          | `vehicle`, `payment`, `credit_card_payment`, `bank_transfer_payment`, `computer`, `mobile_phone`, `dog`, `cat`, `animal_seq`                       |
-| V8      | `jpa_other_tables.sql`                | `jpa_order_item` (composite PK), `product` (soft delete + audit)                                                                                   |
-| V9      | `stored_procedures.sql`               | 3 PostgreSQL functions: `get_total_employees`, `get_employee_count_by_dept`, `get_dept_salary_stats`                                               |
-| V10     | `additional_columns.sql`              | `ALTER TABLE product ADD COLUMN priority VARCHAR(20)` + `CREATE TABLE stock_item` (id, name, stock, deleted) + seed data                           |
-| V11     | `note_table_and_product_unique.sql`   | `note` table (Hibernate [`@SoftDelete`][SoftDelete] demo) + `UNIQUE (name)` constraint on `product` (upsert `ON CONFLICT` target)                  |
-| V12     | `fix_sequences_and_priority_case.sql` | `setval()` re-sync for `departments`/`employees` serials (seed data used explicit ids) + lowercase `product.priority` to match `PriorityConverter` |
-| V13     | `dept_stats_procedure.sql`            | `proc_dept_salary_stats` — a true `PROCEDURE` (IN + 3 OUT params) because Hibernate 6+ `CALL`s procedures, not functions                           |
-| V14     | `employee_version_column.sql`         | `version` column on `employees` — the [`@Version`][Version] that `@Lock(OPTIMISTIC)` needs (§5.22)                                                 |
+| V8      | `jpa_other_tables.sql`                | `jpa_order_item` (composite key), `product` (soft delete + audit columns)                                                                          |
+| V9      | `stored_procedures.sql`               | 3 functions: `get_total_employees`, `get_employee_count_by_dept`, `get_dept_salary_stats`                                                          |
+| V10     | `additional_columns.sql`              | `priority` column on `product`, new table `stock_item`                                                                                             |
+| V11     | `note_table_and_product_unique.sql`   | `note` table, `UNIQUE (name)` on `product` (the upsert needs it)                                                                                   |
+| V12     | `fix_sequences_and_priority_case.sql` | Moves the `departments`/`employees` sequences past the seeded ids; writes `product.priority` in lowercase, as `PriorityConverter` expects          |
+| V13     | `dept_stats_procedure.sql`            | `proc_dept_salary_stats`, a real `PROCEDURE` with 1 `IN` and 3 `OUT` parameters                                                                     |
+| V14     | `employee_version_column.sql`         | `version` column on `employees` for optimistic locking                                                                                             |
+| V15     | `priority_default_and_delivery_seed.sql` | Column default of `product.priority` (and the rows that got it) in lowercase too; a fourth rating for Sushi Star, so that Q10 has an answer                                |
+
+Hibernate's own table creation is switched off (`ddl-auto: none`), because two tools changing one schema would drift apart. Whether the entities still match the migrated tables is checked by [`SchemaIT`](src/test/java/com/learning/database/SchemaIT.java).
 
 ---
 
 <a id="4-sql-interview-query-problems"></a>
-## <span style="color:hsl(142,80%,58%)">4. 🗄️ <a name="h-04-sql-interview-query-problems"><img src="images/icons/heading/README/04-sql-interview-query-problems.svg" height="36" align="middle" alt="SQL Interview Query Problems"></a></span>
+## <span style="color:hsl(312,80%,58%)">4. 🗄️ <a name="h-04-sql-interview-query-problems"><img src="images/icons/heading/README/04-sql-interview-query-problems.svg" height="36" align="middle" alt="SQL Interview Query Problems"></a></span>
 
-Connect to the database and run queries from `interview-queries.sql`, or paste them directly below.
+Run these from `interview-queries.sql`, or paste them from here. The original questions used Oracle syntax (`VARCHAR2`, `NUMBER`, `ROWNUM`); everything below is PostgreSQL.
 
-> **Note:** The original FAQ uses Oracle syntax (`VARCHAR2`, `NUMBER`, `ROWNUM`). All queries below are converted to **PostgreSQL**.
+<a id="q1"></a>
+### <span style="color:hsl(89,80%,58%)">Q1 — Employee & Department Problem</span>
 
----
-
-### <span style="color:hsl(279,80%,58%)">Q1 — Employee & Department Problem</span>
-
-**Tables involved:** `employees`, `departments`
+**Tables:** `employees`, `departments`
 
 ```sql
--- Simple JOIN: all employees with their department name
+-- All employees with their department name
 SELECT e.first_name, e.last_name, d.dept_name
 FROM employees e
 JOIN departments d ON e.dept_id = d.dept_id;
@@ -294,13 +229,11 @@ JOIN departments d ON e.dept_id = d.dept_id;
 SELECT d.dept_name, COUNT(*) AS num_employees
 FROM employees e
 JOIN departments d ON e.dept_id = d.dept_id
-GROUP BY d.dept_name
-HAVING COUNT(*) > 0;
+GROUP BY d.dept_name;
 
 -- Highest salary across all departments
 SELECT MAX(salary) AS highest_salary
-FROM employees
-JOIN departments d ON employees.dept_id = d.dept_id;
+FROM employees;
 
 -- Highest salary per department
 SELECT d.dept_name, MAX(e.salary) AS highest_salary
@@ -309,71 +242,59 @@ JOIN departments d ON e.dept_id = d.dept_id
 GROUP BY d.dept_name;
 ```
 
-**Expected data:** 4 departments — Engineering (4 employees), Marketing (2), Sales (3), HR (1).
+The counts are Engineering 4, Marketing 2, Sales 3 and HR 1. A department without employees would be missing from the list, because an inner `JOIN` drops it. To show it with 0, start from `departments`, use `LEFT JOIN employees` and count `e.emp_id` instead of `*`.
 
----
+<a id="q2"></a>
+### <span style="color:hsl(227,80%,58%)">Q2 — Find Departments with More Than X Employees</span>
 
-### <span style="color:hsl(57,80%,50%)">Q2 — Find Departments with More Than X Employees</span>
-
-**Key concept:** SQL execution order is `FROM → WHERE → GROUP BY → HAVING → SELECT`.  
-`WHERE` runs **before** grouping, so it cannot filter on aggregate functions. Use `HAVING` instead.
-
-This is the single most useful mental model for debugging "why doesn't my query work" — SQL is written in one order (`SELECT … FROM … WHERE … GROUP BY … HAVING … ORDER BY`) but a database engine *executes* the clauses in a completely different, fixed logical order. Understanding this order explains several PostgreSQL/SQL behaviours used throughout this repo: why a column alias defined in `SELECT` can't be reused in the same query's `WHERE` clause, why `GROUP BY` must appear before you can reference an aggregate in `HAVING`, and why window functions (Q3, Q8, Q9) are evaluated *after* `WHERE`/`GROUP BY` but *before* `ORDER BY`/`LIMIT` — which is exactly why Q5 has to wrap a windowed/DISTINCT query in a subquery before applying `LIMIT`.
+This needs `HAVING`, not `WHERE`. The reason is the order in which a query is evaluated, which is not the order in which you write it:
 
 ```mermaid
 flowchart TD
-    A["1. FROM / JOIN\n(build the working row set)"] --> B["2. WHERE\n(filter individual rows — no aggregates allowed)"]
-    B --> C["3. GROUP BY\n(collapse rows into groups)"]
-    C --> D["4. HAVING\n(filter groups — aggregates allowed)"]
-    D --> E["5. Window functions\n(ROW_NUMBER, RANK, LAG/LEAD, NTILE —\nsee Q3, Q8, Q9)"]
-    E --> F["6. SELECT\n(compute output expressions / aliases)"]
-    F --> G["7. DISTINCT"]
-    G --> H["8. ORDER BY\n(can reference SELECT aliases)"]
-    H --> I["9. LIMIT / OFFSET"]
+    A["1. FROM / JOIN<br/>build the rows"] --> B["2. WHERE<br/>filter rows, no aggregates yet"]
+    B --> C["3. GROUP BY<br/>collapse rows into groups"]
+    C --> D["4. HAVING<br/>filter groups, aggregates allowed"]
+    D --> F["5. SELECT<br/>compute columns, aliases and window functions"]
+    F --> G["6. DISTINCT"]
+    G --> H["7. ORDER BY<br/>may use the aliases"]
+    H --> I["8. LIMIT / OFFSET"]
 
     style B fill:#7a3b3b,color:#fff
     style D fill:#3b6b3b,color:#fff
 ```
 
+`WHERE` runs before the rows are grouped, so there is no count to compare yet. `HAVING` runs after:
+
 ```sql
--- WRONG: WHERE cannot reference COUNT(*) because grouping hasn't happened yet
+-- WRONG: aggregate functions are not allowed in WHERE
 SELECT dept_id, COUNT(*)
 FROM employees
-GROUP BY dept_id
-WHERE COUNT(*) > 2;   -- ❌ syntax error
+WHERE COUNT(*) > 2
+GROUP BY dept_id;
 
--- CORRECT: HAVING filters after grouping
+-- CORRECT
 SELECT dept_id, COUNT(*) AS num_employees
 FROM employees
 GROUP BY dept_id
-HAVING COUNT(*) > 2;  -- ✅ Engineering (4) and Sales (3)
+HAVING COUNT(*) > 2;  -- Engineering (4) and Sales (3)
 ```
 
----
+The same order explains two more classic questions. A column alias from `SELECT` can't be used in `WHERE`, because it doesn't exist yet. And you can't filter on a window function in the same query, which is why Q4 needs a subquery.
 
-### <span style="color:hsl(194,80%,58%)">Q3 — ROW_NUMBER() vs RANK() vs DENSE_RANK()</span>
+<a id="q3"></a>
+### <span style="color:hsl(4,80%,58%)">Q3 — ROW_NUMBER() vs RANK() vs DENSE_RANK()</span>
 
-**Table:** `emp_test` — intentionally has two rows with salary 4000 (B and C) to show tie behaviour.
+`GROUP BY` turns many rows into one. A **window function** keeps every row and adds a value computed from the rows around it. `OVER (ORDER BY salary DESC)` says in which order to look at them; an optional `PARTITION BY` would start again for each group.
 
-| Function       | Tie behaviour                            | Gaps after tie?             |
-|----------------|------------------------------------------|-----------------------------|
-| `ROW_NUMBER()` | Always unique — arbitrary order for ties | N/A                         |
-| `RANK()`       | Same rank for ties                       | Yes — skips the next number |
-| `DENSE_RANK()` | Same rank for ties                       | No — continuous numbering   |
+The three ranking functions differ only when two rows are equal:
 
-**Why this matters:** window functions (the `OVER (...)` clause) let you compute a value across a *set of related rows* — a "window" — without collapsing those rows into one, the way `GROUP BY` would. `PARTITION BY` (not used in this simple example, but used implicitly by the single global window here) defines which rows belong to the same window; `ORDER BY` inside `OVER (...)` defines the order used to compute the ranking/offset for each row. This is what lets Q3, Q8, and Q9 answer "rank/percentile/previous value *within this group*" in a single pass over the table instead of a self-join or application-side loop.
+| Function       | Rows with equal values                | Next number after a tie |
+|----------------|---------------------------------------|-------------------------|
+| `ROW_NUMBER()` | different numbers, in arbitrary order | continues               |
+| `RANK()`       | same number                           | skips (1, 2, 2, **4**)  |
+| `DENSE_RANK()` | same number                           | no gap (1, 2, 2, **3**) |
 
-```mermaid
-flowchart LR
-    subgraph W["Window defined by OVER (ORDER BY salary DESC)"]
-        direction TB
-        R1["A — 5000"] --> R2["B — 4000"] --> R3["C — 4000"] --> R4["D — 3000"]
-    end
-    R1 -.->|"ROW_NUMBER=1<br/>RANK=1<br/>DENSE_RANK=1"| O1[" "]
-    R2 -.->|"ROW_NUMBER=2<br/>RANK=2<br/>DENSE_RANK=2"| O2[" "]
-    R3 -.->|"ROW_NUMBER=3<br/>RANK=2 (tie)<br/>DENSE_RANK=2 (tie)"| O3[" "]
-    R4 -.->|"ROW_NUMBER=4<br/>RANK=4 (gap!)<br/>DENSE_RANK=3 (no gap)"| O4[" "]
-```
+The table `emp_test` has such a tie on purpose: B and C both earn 4000.
 
 ```sql
 SELECT
@@ -386,27 +307,22 @@ FROM emp_test
 ORDER BY salary DESC, emp_name;
 ```
 
-**Expected output:**
-
 ```
 emp_name | salary | row_num | rnk | dense_rnk
 ---------+--------+---------+-----+-----------
 A        |  5000  |    1    |  1  |     1
 B        |  4000  |    2    |  2  |     2
-C        |  4000  |    3    |  2  |     2      ← same rank as B
-D        |  3000  |    4    |  4  |     3      ← RANK skips 3; DENSE_RANK does not
+C        |  4000  |    3    |  2  |     2      ← tie with B (their row_num could be swapped)
+D        |  3000  |    4    |  4  |     3
 ```
 
----
+<a id="q4"></a>
+### <span style="color:hsl(142,80%,58%)">Q4 — Find the Nth Highest Salary</span>
 
-### <span style="color:hsl(332,80%,58%)">Q4 — Find the Nth Highest Salary</span>
-
-**Wrong approach:** `MAX(salary) WHERE salary < MAX(salary)` only finds the 2nd highest and is brittle.
-
-**Correct approach:** `DENSE_RANK()` — handles ties properly. Replace `2` with your desired N.
+Rank the salaries, then keep the rank you want. `DENSE_RANK()` is the right one, because "second highest salary" means the second *different* salary.
 
 ```sql
--- Find the 2nd highest salary (N = 2)
+-- N = 2
 SELECT emp_name, salary, dense_rnk
 FROM (
     SELECT
@@ -416,44 +332,42 @@ FROM (
     FROM emp_test
 ) ranked
 WHERE dense_rnk = 2;
--- Returns both B and C (both have salary 4000 = 2nd highest)
+-- B and C, both with 4000
 ```
 
----
+The often-seen `MAX(salary)` of everything below the `MAX(salary)` works for the 2nd place only, and gets one level deeper for every further N.
 
-### <span style="color:hsl(109,80%,58%)">Q5 — Nth Highest Salary with Index (Efficient)</span>
+<a id="q5"></a>
+### <span style="color:hsl(279,80%,58%)">Q5 — Nth Highest Salary with Index</span>
 
-Oracle uses `ROWNUM`; PostgreSQL uses `LIMIT`. The index `idx_emp_test_salary_desc` created in V3 lets the database avoid a full sort.
+If you need only the salary and not the people, let an index do the work. V3 created one: `CREATE INDEX idx_emp_test_salary_desc ON emp_test (salary DESC)`.
 
 ```sql
--- Index created in V3 migration:
--- CREATE INDEX idx_emp_test_salary_desc ON emp_test (salary DESC);
+-- N = 2: skip N - 1 different salaries, take the next one
+SELECT DISTINCT salary
+FROM emp_test
+ORDER BY salary DESC
+OFFSET 1 LIMIT 1;
+-- 4000
+```
 
--- Find the 2nd highest distinct salary (N = 2)
+On a large table PostgreSQL reads the index from the top and stops after a few entries. We checked this with 200,000 rows and N = 2: it read 3 of them. (On the 4 rows of `emp_test` it may simply scan the table, which is just as fast.)
+
+You will also meet an older version of this query, derived from Oracle's `ROWNUM`: take the top N, then their `MIN`.
+
+```sql
 SELECT MIN(salary) AS nth_highest_salary
-FROM (
-    SELECT DISTINCT salary
-    FROM emp_test
-    ORDER BY salary DESC
-    LIMIT 2          -- take top-N distinct salaries, then MIN gives you the Nth one
-) top_n;
--- Returns 4000
+FROM (SELECT DISTINCT salary FROM emp_test ORDER BY salary DESC LIMIT 2) top_n;
 ```
 
-**Why MIN?** After `LIMIT 2`, the subquery contains `{5000, 4000}`. `MIN` of that set is `4000` = the 2nd highest.
+It has a trap. If there are fewer than N different salaries, it returns the lowest one instead of nothing. Ask it for the 10th highest here and it answers 3000.
 
----
+<a id="q6"></a>
+### <span style="color:hsl(57,80%,50%)">Q6 — Pivot Table (Rows → Columns)</span>
 
-### <span style="color:hsl(247,80%,58%)">Q6 — Pivot Table (Rows → Columns)</span>
-
-Transform `(name, subject, score)` rows into `(name, math, science, english)` columns using conditional aggregation.
+`scores` holds one row per student and subject. The goal is one row per student with a column for each subject.
 
 ```sql
--- Original data in `scores`:
--- Aarav | Math    | 85
--- Aarav | Science | 90
--- ...
-
 SELECT
     name,
     MAX(CASE WHEN subject = 'Math'    THEN score END) AS math,
@@ -464,8 +378,6 @@ GROUP BY name
 ORDER BY name;
 ```
 
-**Expected output:**
-
 ```
 name  | math | science | english
 ------+------+---------+---------
@@ -474,54 +386,44 @@ Priya |  92  |   88    |   95
 Rahul |  70  |   65    |   80
 ```
 
-**Rule:** In a `GROUP BY` query, every column in `SELECT` must be either in `GROUP BY` or wrapped in an aggregate function (`MAX`, `MIN`, `SUM`, `COUNT`, etc.).
+Each `CASE` returns the score for one subject and `NULL` for the others. `MAX` ignores the `NULL`s, so it picks the one score that is left. It is there because of a rule: in a `GROUP BY` query, every selected column must be grouped or wrapped in an aggregate function.
 
----
-
-### <span style="color:hsl(24,80%,58%)">Q7 — Swap Two Columns Without a Temp Table</span>
-
-PostgreSQL evaluates the entire right-hand side of `SET` before applying any assignments, so swapping in a single `UPDATE` is safe.
+<a id="q7"></a>
+### <span style="color:hsl(194,80%,58%)">Q7 — Swap Two Columns Without a Temp Table</span>
 
 ```sql
 UPDATE employees
 SET col_a = col_b,
     col_b = col_a;
 
--- Verify
+-- Verify; running the UPDATE again swaps them back
 SELECT emp_id, first_name, col_a, col_b FROM employees LIMIT 3;
-
--- Swap back
-UPDATE employees
-SET col_a = col_b,
-    col_b = col_a;
 ```
 
-> This works in PostgreSQL and MySQL 8+. In older MySQL or Oracle, you need a temporary variable.
+This works because standard SQL computes every right-hand side from the *old* row before it assigns anything.
 
----
+> **Not on MySQL.** It assigns from left to right, so `col_b` receives the value `col_a` has just been given, and both columns end up the same (tested on MySQL 8.4).
 
-### <span style="color:hsl(162,80%,58%)">Q8 — NTILE() Function</span>
+<a id="q8"></a>
+### <span style="color:hsl(332,80%,58%)">Q8 — NTILE() Function</span>
 
-`NTILE(N)` divides the result set into N equal buckets and assigns each row a bucket number.  
-Common use: quartiles, percentiles, deciles.
+`NTILE(N)` sorts the rows and deals them into N buckets of equal size, as far as that is possible. Typical uses are quartiles and percentiles.
 
 ```sql
--- Divide all employees into 4 salary quartiles
 SELECT
     first_name,
     salary,
-    NTILE(4) OVER (ORDER BY salary DESC) AS quartile
+    NTILE(4) OVER (ORDER BY salary DESC) AS quartile   -- 1 = top earners
 FROM employees
 ORDER BY salary DESC;
-
--- quartile=1 → top earners, quartile=4 → lowest earners
 ```
 
----
+With 10 employees and 4 buckets, the first two buckets get 3 rows and the last two get 2.
 
-### <span style="color:hsl(299,80%,58%)">Q9 — LAG() and LEAD() Functions</span>
+<a id="q9"></a>
+### <span style="color:hsl(109,80%,58%)">Q9 — LAG() and LEAD() Functions</span>
 
-`LAG(col, offset)` looks at the **previous** row; `LEAD(col, offset)` looks at the **next** row within the same window — without a self-join.
+`LAG` reads a value from the previous row and `LEAD` from the next one. Without them you would have to join the table with itself.
 
 ```sql
 SELECT
@@ -535,7 +437,7 @@ FROM employees
 ORDER BY salary DESC;
 ```
 
-**Expected output (top 4 rows):**
+The first 4 rows:
 
 ```
 first_name | salary    | prev_emp_name | prev_salary | next_emp_name | next_salary
@@ -546,9 +448,10 @@ Alice      | 80000.00  | Frank         | 85000.00    | Bob           | 75000.00
 Bob        | 75000.00  | Alice         | 80000.00    | Henry         | 70000.00
 ```
 
----
+<a id="q10"></a>
+### <span style="color:hsl(247,80%,58%)">Q10 — Find Restaurants with ≥ 4 Ratings and Never Rated Below 4</span>
 
-### <span style="color:hsl(77,80%,58%)">Q10 — Find Restaurants with ≥ 4 Ratings and Never Rated Below 4</span>
+"Never below 4" sounds like a condition on every row, but it is one on the group: the *lowest* rating must be at least 4.
 
 ```sql
 SELECT
@@ -561,421 +464,221 @@ HAVING COUNT(*) >= 4
    AND MIN(rating) >= 4;
 ```
 
-**Expected output:**
-
 ```
 restaurant  | total_ratings | min_rating
 ------------+---------------+------------
-Sushi Star  |       4       |     4       ← 4 ratings, all ≥ 4 ✅
+Sushi Star  |       4       |     4
 ```
 
-**Why Pizza Palace is excluded:** It only has 3 ratings (`COUNT(*) = 3 < 4`).  
-**Why Burger Barn is excluded:** It has a rating of 2 (`MIN(rating) = 2 < 4`).
+Pizza Palace has good ratings, but only 3 of them. Burger Barn and Taco Town have too few, and each has one below 4.
 
 ---
 
 <a id="5-spring-data-jpa-concepts"></a>
-## <span style="color:hsl(214,80%,58%)">5. 🗄️ <a name="h-05-spring-data-jpa-concepts"><img src="images/icons/heading/README/05-spring-data-jpa-concepts.svg" height="36" align="middle" alt="Spring Data JPA Concepts"></a></span>
+## <span style="color:hsl(24,80%,58%)">5. 🗄️ <a name="h-05-spring-data-jpa-concepts"><img src="images/icons/heading/README/05-spring-data-jpa-concepts.svg" height="36" align="middle" alt="Spring Data JPA Concepts"></a></span>
 
----
+The topics follow the life of your data. First how [tables become classes](#5-1), then how to [read](#5-9) them, how to [write](#5-14) them, what happens when [several transactions](#5-17) do that at once, and finally the layers [below JPA](#5-19). Each topic links to its code. Call the matching endpoint from [section 8](#8-rest-api-endpoints) and watch the SQL in the log.
 
-### <span style="color:hsl(352,80%,58%)">5.1 Spring Data Overview</span>
+<a id="5-1"></a>
+### <span style="color:hsl(162,80%,58%)">5.1 JPA, Hibernate and Spring Data</span>
 
-Spring Data is an umbrella project providing a consistent programming model across different data stores (JPA, MongoDB, Redis, Cassandra, etc.).
+Three names are often used as if they meant the same thing:
 
-**Benefits:**
+- **JPA** is a specification: annotations such as `@Entity` and interfaces such as `EntityManager`, all in `jakarta.persistence.*`. It contains no working code.
+- **Hibernate** (`org.hibernate.*`) implements it. It turns your calls into SQL and rows into objects. EclipseLink is another implementation.
+- **Spring Data JPA** sits on top and writes the repositories for you. You declare a method such as `findByLastName` in an interface, and it derives the query from the name.
 
-<ul>
+Two Hibernate terms appear in almost every section below. The **persistence context** (also called first-level cache) holds every entity loaded in the current transaction; one row is always one object. At the end of the transaction, Hibernate compares these objects with what it loaded and writes the changes. That is **dirty checking**: you change a field, and the `UPDATE` happens without a `save()`. Sending the pending changes to the database is called a **flush**.
 
-- Eliminates boilerplate DAO/repository code
-- Method-name-based query derivation (`findByFirstNameAndSalaryGreaterThan`)
-- Consistent pagination, sorting, and auditing APIs
-
-</ul>
-
----
-
-### <span style="color:hsl(129,80%,58%)">5.2 JPA vs Hibernate</span>
-
-|                 | JPA                                 | Hibernate                 |
-|-----------------|-------------------------------------|---------------------------|
-| What it is      | Specification (Jakarta EE standard) | Implementation / Provider |
-| Package         | `jakarta.persistence.*`             | `org.hibernate.*`         |
-| Other providers | EclipseLink, OpenJPA, DataNucleus   | —                         |
-
-> Always code against JPA interfaces. Only use Hibernate-specific features ([`@SQLDelete`][SQLDelete], [`@Filter`][Filter], [`@FilterDef`][FilterDef]) when JPA has no equivalent.
-
----
-
-### <span style="color:hsl(267,80%,58%)">5.3 CrudRepository vs JpaRepository</span>
+A repository interface collects its methods from its parents:
 
 ```
-Repository
-  └── CrudRepository          (save, findById, delete, count)
-        └── PagingAndSortingRepository   (+ findAll(Sort), findAll(Pageable))
-              └── JpaRepository          (+ flush, saveAndFlush, deleteInBatch, findAll(Example))
-                    └── JpaSpecificationExecutor  (added separately via interface)
+CrudRepository                 save, findById, findAll, deleteById, count
+PagingAndSortingRepository     findAll(Sort), findAll(Pageable)
+QueryByExampleExecutor         findAll(Example)
+JpaRepository                  all of the above + flush, saveAndFlush, deleteAllInBatch
+JpaSpecificationExecutor       findAll(Specification), added separately when needed
 ```
 
-**Rule of thumb:** Extend [`JpaRepository`][JpaRepository] — it includes everything from the hierarchy above plus Query By Example support.
+Extend [`JpaRepository`][JpaRepository] and you have everything except specifications ([5.11](#5-11)). Prefer JPA annotations, and use Hibernate's own ones, such as [`@SQLDelete`][SQLDelete] or [`@Formula`][Formula], where JPA has no equivalent.
 
----
+<a id="5-2"></a>
+### <span style="color:hsl(299,80%,58%)">5.2 Relationships</span>
 
-### <span style="color:hsl(44,80%,58%)">5.4 Relationships & Associations</span>
+In a database, a relationship is a foreign key in **one** of the two tables. In Java, both classes can point at each other. JPA has to know which of the two references stands for the foreign key, and calls it the **owning side**. The other one is the **inverse side**, marked with `mappedBy`.
 
-Every relationship has an **owning side** (holds the FK column, and is the side Hibernate actually issues `INSERT`/`UPDATE` statements for when the association changes) and an **inverse side** (declares `mappedBy` and is purely a read-time convenience — writing to it alone does nothing to the database). Getting this backwards is one of the most common JPA bugs: setting a value only on the inverse side of a relationship persists nothing, because Hibernate only looks at the owning side's FK field when deciding what SQL to generate.
+Only the owning side is written to the database. If you set the reference on the inverse side alone, nothing is saved and no error appears. That is why entities have small helper methods that set both, such as [`CustomerEntity.addOrder`](src/main/java/com/learning/database/relationship/entity/CustomerEntity.java). The foreign key columns are drawn in [section 6](#6-database-schema-overview).
 
-The underlying relational rule is simple and predates ORMs entirely: **a foreign key column always lives on the "many" (or the referencing) side of a relationship.** JPA's owning/inverse distinction is just a mapping of that relational fact onto two Java classes that both want to reference each other.
+| Relationship | Example | Foreign key (owning side) | Inverse side |
+|---|---|---|---|
+| [`@OneToOne`][OneToOne] | user – address | `jpa_user.address_id` | `AddressEntity.user` |
+| [`@OneToMany`][OneToMany] / [`@ManyToOne`][ManyToOne] | customer – orders, department – employees | always in the "many" table: `jpa_order.customer_id`, `employees.dept_id` | the collection |
+| [`@ManyToMany`][ManyToMany] | students – courses | a third table, `jpa_student_course` | the side with `mappedBy` |
 
-#### <span style="color:hsl(182,80%,58%)">@OneToOne — Bidirectional</span>
-
-```
-jpa_user (id, name, email, address_id FK)  ←→  jpa_address (id, street, city, zip)
-```
-
-```mermaid
-erDiagram
-    JPA_USER {
-        bigint id PK
-        varchar name
-        varchar email
-        bigint address_id FK "UNIQUE — owning side's FK"
-    }
-    JPA_ADDRESS {
-        bigint id PK
-        varchar street
-        varchar city
-        varchar zip
-    }
-    JPA_USER ||--|| JPA_ADDRESS : "address_id → id"
-```
-
-<ul>
-
-- `UserEntity` owns the FK (`address_id`) → owning side → has [`@JoinColumn`][JoinColumn]
-- `AddressEntity` is the inverse side → has [`@OneToOne(mappedBy = "address")`][OneToOne]
-- The `unique = true` constraint on `@JoinColumn` is what turns a [`@ManyToOne`][ManyToOne]-shaped FK into a true one-to-one — without it, PostgreSQL would happily let multiple users point at the same address row.
-
-</ul>
-
-**Key files:** `UserEntity.java`, `AddressEntity.java`
+#### <span style="color:hsl(77,80%,58%)">One to one</span>
 
 ```java
-// Owning side (UserEntity)
-@OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+// UserEntity, owning side
 @JoinColumn(name = "address_id", unique = true)
+@OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
 private AddressEntity address;
 
-// Inverse side (AddressEntity)
+// AddressEntity, inverse side
 @OneToOne(mappedBy = "address")
 private UserEntity user;
 ```
 
-#### <span style="color:hsl(319,80%,58%)">@OneToMany / @ManyToOne — Bidirectional</span>
+[`@JoinColumn`][JoinColumn] names the foreign key column. The unique constraint is what makes this one-to-one: without it, several users could share an address.
 
-```
-jpa_customer (id, name, email)  ←→  jpa_order (id, product, amount, customer_id FK)
-departments  (dept_id, name)    ←→  employees  (emp_id, ..., dept_id FK)
-```
+The inverse side has a hidden cost. An address row doesn't say whether a user belongs to it, so Hibernate has to look, even if you ask for `LAZY`. Loading 2 addresses on their own runs 3 queries. `findAllWithAddress()` goes from user to address instead and needs one. It uses a `LEFT` join, so users without an address are listed too.
 
-```mermaid
-erDiagram
-    DEPARTMENTS {
-        int dept_id PK
-        varchar dept_name
-    }
-    EMPLOYEES {
-        int emp_id PK
-        varchar first_name
-        varchar last_name
-        varchar email
-        numeric salary
-        int dept_id FK "owning side"
-    }
-    DEPARTMENTS ||--o{ EMPLOYEES : "dept_id → dept_id"
-```
-
-<ul>
-
-- `OrderEntity` / `EmployeeEntity` own the FK → **many side is always the owning side**
-- `CustomerEntity` / `DepartmentEntity` are the inverse sides (use `mappedBy`)
-
-</ul>
+#### <span style="color:hsl(214,80%,58%)">One to many</span>
 
 ```java
-// CustomerEntity (inverse — one side)
-@OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
+// CustomerEntity, inverse side
+@OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
 private List<OrderEntity> orders = new ArrayList<>();
 
-// OrderEntity (owning — many side)
-@ManyToOne(fetch = FetchType.LAZY)
+// OrderEntity, owning side
 @JoinColumn(name = "customer_id")
+@ManyToOne(fetch = FetchType.LAZY)
 private CustomerEntity customer;
 ```
 
-#### <span style="color:hsl(97,80%,58%)">@ManyToMany — Bidirectional</span>
+[5.3](#5-3) explains `cascade` and `orphanRemoval`, [5.9](#5-9) explains `fetch`.
 
-```
-jpa_student ←→ jpa_student_course (student_id, course_id) ←→ jpa_course
-```
+#### <span style="color:hsl(352,80%,58%)">Many to many</span>
 
-```mermaid
-erDiagram
-    JPA_STUDENT {
-        bigint id PK
-        varchar name
-        varchar email
-    }
-    JPA_COURSE {
-        bigint id PK
-        varchar title
-        varchar description
-    }
-    JPA_STUDENT_COURSE {
-        bigint student_id FK
-        bigint course_id FK
-    }
-    JPA_STUDENT ||--o{ JPA_STUDENT_COURSE : "id -> student_id"
-    JPA_COURSE  ||--o{ JPA_STUDENT_COURSE : "id -> course_id"
-```
-
-Unlike [`@OneToOne`][OneToOne]/[`@OneToMany`][OneToMany], neither `jpa_student` nor `jpa_course` holds a foreign key — the relationship itself becomes a third table (`jpa_student_course`) whose composite primary key *is* the pair of foreign keys. Neither entity class maps directly to a row in that join table; Hibernate manages inserts/deletes into it transparently whenever you add or remove elements from the `courses`/`students` collections.
-
-<ul>
-
-- One side defines [`@JoinTable`][JoinTable] (owning) — `StudentEntity`
-- Other side uses `mappedBy` (inverse) — `CourseEntity`
-- Avoid [`CascadeType.REMOVE`][CascadeType] on ManyToMany — removing a student would delete shared courses
-
-</ul>
+Neither table can hold the key, because each student has many courses and each course many students. So the pairs get a table of their own, described by [`@JoinTable`][JoinTable] on the owning side:
 
 ```java
-// StudentEntity (owning)
-@ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+// StudentEntity, owning side
+@ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE}, fetch = FetchType.LAZY)
 @JoinTable(
     name = "jpa_student_course",
     joinColumns        = @JoinColumn(name = "student_id"),
     inverseJoinColumns = @JoinColumn(name = "course_id")
 )
-private List<CourseEntity> courses;
+private Set<CourseEntity> courses = new LinkedHashSet<>();
 
-// CourseEntity (inverse)
-@ManyToMany(mappedBy = "courses")
-private List<StudentEntity> students;
+// CourseEntity, inverse side
+@ManyToMany(mappedBy = "courses", fetch = FetchType.LAZY)
+private List<StudentEntity> students = new ArrayList<>();
 ```
 
----
+Hibernate writes the join table for you when `courses` changes. **Use a `Set` on the owning side.** With a `List`, Hibernate can't tell which rows changed, so it deletes all of the student's rows and inserts them again. Enrolling a student with 2 courses in a third took 1 `DELETE` and 3 `INSERT`s with a `List`, and 1 `INSERT` with a `Set`.
 
-### <span style="color:hsl(234,80%,58%)">5.5 Cascade Types</span>
+If the pair needs data of its own, such as an enrolment date, map the join table as an entity instead.
 
-Cascade propagates state transitions from parent to child.
+**Code:** [`relationship/`](src/main/java/com/learning/database/relationship) · **Test:** [`RelationshipIT`](src/test/java/com/learning/database/RelationshipIT.java)
 
-| CascadeType | What it does                                       |
-|-------------|----------------------------------------------------|
-| `PERSIST`   | Saving parent also saves new children              |
-| `MERGE`     | Merging parent also merges children                |
-| `REMOVE`    | Deleting parent also deletes all children          |
-| `REFRESH`   | Refreshing parent also refreshes children          |
-| `DETACH`    | Detaching parent also detaches children            |
-| `ALL`       | All of the above (use with caution on ManyToMany!) |
+<a id="5-3"></a>
+### <span style="color:hsl(129,80%,58%)">5.3 Cascade and orphan removal</span>
 
-> **Warning:** [`CascadeType.ALL`][CascadeType] on a [`@ManyToMany`][ManyToMany] raises a red flag — deleting one student would delete all their enrolled courses, affecting other students.
+Saving a customer should save the new orders in it as well. `cascade` says which operations on the parent are passed on to its children:
 
-Hibernate-specific extras: `REPLICATE`, `SAVE_UPDATE`, `LOCK`.
+| [`CascadeType`][CascadeType] | Passed on to the children |
+|---|---|
+| `PERSIST` | saving a new parent |
+| `MERGE` | merging a detached parent (what `save()` does for an existing one) |
+| `REMOVE` | deleting the parent |
+| `REFRESH` | reloading the parent from the database |
+| `DETACH` | removing the parent from the persistence context |
+| `ALL` | all of these |
 
----
+Use `ALL` only when the children belong to one parent, as orders belong to a customer. On a many-to-many relationship, `REMOVE` (and so `ALL`) would delete a student's courses together with the student, although others attend them too.
 
-### <span style="color:hsl(12,80%,58%)">5.6 Fetch Types & N+1 Problem</span>
+`orphanRemoval = true` covers another case: the parent stays, but a child is taken out of its collection.
 
-| FetchType | Behaviour                                                          | Default for                                            |
-|-----------|--------------------------------------------------------------------|--------------------------------------------------------|
-| `LAZY`    | Associated entities loaded as proxies; DB hit only on first access | [`@OneToMany`][OneToMany], [`@ManyToMany`][ManyToMany] |
-| `EAGER`   | Associated entities loaded immediately with the parent             | [`@ManyToOne`][ManyToOne], [`@OneToOne`][OneToOne]     |
-
-`LAZY` associations are backed by a runtime-generated proxy subclass (or a bytecode-instrumented field) — accessing `department.getEmployees()` for the first time is what triggers Hibernate to open a [`Session`][Session] round-trip and populate the real collection. This is powerful (you only pay for what you use) and dangerous (the query happens implicitly, often deep inside a loop, far from where the collection was fetched) — which is exactly the shape of the N+1 problem below.
-
-#### <span style="color:hsl(149,80%,58%)">The N+1 Problem</span>
-
-```sql
--- 1 query to load all departments
-SELECT * FROM departments;
-
--- N queries — one per department — to load its employees (if LAZY and accessed in a loop)
-SELECT * FROM employees WHERE dept_id = 1;
-SELECT * FROM employees WHERE dept_id = 2;
-SELECT * FROM employees WHERE dept_id = 3;
-SELECT * FROM employees WHERE dept_id = 4;
--- Total: 1 + 4 = 5 queries instead of 1
-```
-
-```mermaid
-sequenceDiagram
-    participant App as Application code
-    participant Hib as Hibernate
-    participant DB as PostgreSQL
-
-    App->>Hib: departmentRepository.findAll()
-    Hib->>DB: SELECT * FROM departments
-    DB-->>Hib: 4 rows (lazy proxies for employees)
-    Hib-->>App: List<DepartmentEntity> (employees NOT loaded yet)
-
-    loop for each department (the "N" in N+1)
-        App->>Hib: dept.getEmployees().size()
-        Hib->>DB: SELECT * FROM employees WHERE dept_id = ?
-        DB-->>Hib: matching rows
-        Hib-->>App: initialized collection
-    end
-    Note over App,DB: 1 (departments) + 4 (one per department) = 5 round-trips
-```
-
-This repo demonstrates four different fixes for the same underlying problem, each with different trade-offs — see the comparison table in §5.29 for how `JOIN FETCH`, [`@EntityGraph`][EntityGraph], [`@BatchSize`][BatchSize], and [`@Fetch(SUBSELECT)`][Fetch] stack up against each other.
-
-#### <span style="color:hsl(287,80%,58%)">Solution: JOIN FETCH</span>
+| | `CascadeType.REMOVE` | `orphanRemoval = true` |
+|---|---|---|
+| Triggered by | deleting the parent | removing a child from the parent's collection |
+| Deletes | all its children | that one child |
 
 ```java
-// DepartmentRepository.java
-@Query("SELECT d FROM DepartmentEntity d LEFT JOIN FETCH d.employees")
-List<DepartmentEntity> findAllWithEmployees();
-// Result: 1 SQL query with a JOIN — no N+1
-```
-
-`JOIN FETCH` tells Hibernate to populate the association eagerly *for this query only*, using a single SQL `LEFT OUTER JOIN`, without changing the association's declared [`FetchType`][FetchType]. The trade-off: the department row is duplicated once per employee in the result set (a classic join fan-out), so this is best for modestly sized collections — for large ones, [`@BatchSize`][BatchSize] or [`@Fetch(SUBSELECT)`][Fetch] (§5.29) avoid the duplication.
-
----
-
-### <span style="color:hsl(64,80%,50%)">5.7 @JoinColumn vs @JoinTable</span>
-
-| Annotation                    | Used for                                                                                        |
-|-------------------------------|-------------------------------------------------------------------------------------------------|
-| [`@JoinColumn`][JoinColumn]   | Single FK column on the owning entity ([`@OneToOne`][OneToOne], [`@ManyToOne`][ManyToOne])      |
-| [`@JoinColumns`][JoinColumns] | Multiple FK columns forming a composite FK                                                      |
-| [`@JoinTable`][JoinTable]     | A separate join table ([`@ManyToMany`][ManyToMany] or unidirectional [`@OneToMany`][OneToMany]) |
-
-```java
-// Single FK
-@JoinColumn(name = "dept_id", referencedColumnName = "dept_id")
-
-// Composite FK
-@JoinColumns({
-    @JoinColumn(name = "order_number", referencedColumnName = "orderNumber"),
-    @JoinColumn(name = "branch_code",  referencedColumnName = "branchCode")
-})
-
-// Join table (ManyToMany)
-@JoinTable(
-    name = "jpa_student_course",
-    joinColumns        = @JoinColumn(name = "student_id"),
-    inverseJoinColumns = @JoinColumn(name = "course_id")
-)
-```
-
----
-
-### <span style="color:hsl(202,80%,58%)">5.8 OrphanRemoval vs CascadeType.REMOVE</span>
-
-|                | [`CascadeType.REMOVE`][CascadeType]         | `orphanRemoval = true`                        |
-|----------------|---------------------------------------------|-----------------------------------------------|
-| When triggered | Parent entity is deleted                    | Child is removed from the parent's collection |
-| Scope          | Deletes ALL children when parent is deleted | Deletes only the child that was de-referenced |
-
-```java
-// orphanRemoval in action (inside a @Transactional method)
+// inside a transaction
 CustomerEntity customer = customerRepository.findByIdWithOrders(2L).orElseThrow();
-OrderEntity orderToRemove = customer.getOrders().get(0);
-customer.removeOrder(orderToRemove);
-// Hibernate issues DELETE for orderToRemove at flush — orphanRemoval triggered
-// The customer row is NOT deleted
+customer.removeOrder(customer.getOrders().get(0));   // orphanRemoval: DELETE for this order
 
-// CascadeType.REMOVE in action
-customerRepository.delete(customer);
-// Hibernate deletes the customer AND all its orders
+customerRepository.delete(customer);                 // REMOVE: DELETE for the rest, then the customer
 ```
 
-With the seed data, try it on customer 2's order 3 (`DELETE /api/relationships/customers/2/orders/3`): orders 1 and 2 are referenced by `jpa_order_item` rows, so deleting them fails with a foreign-key violation (409).
+To try it, use order 3 of customer 2: `DELETE /api/relationships/customers/2/orders/3`. Orders 1 and 2 have rows in `jpa_order_item`, so the database refuses to delete them and you get a `409`.
 
----
+<a id="5-4"></a>
+### <span style="color:hsl(267,80%,58%)">5.4 Composite keys</span>
 
-### <span style="color:hsl(339,80%,58%)">5.9 Inheritance Strategies</span>
+An order item has no `id` column. The order and the product code together identify it, so the primary key is the pair `(order_id, product_code)`. In Java, that pair becomes a class of its own, marked [`@Embeddable`][Embeddable], and the entity uses it as its [`@EmbeddedId`][EmbeddedId]:
 
-Object-oriented inheritance and relational tables don't map onto each other naturally — a class hierarchy is a tree of "is-a" relationships, while a relational schema is a flat set of tables connected by foreign keys. JPA offers four different ways to bridge that gap, and this repo implements all four side by side specifically so their generated schemas and query behaviour can be compared directly rather than taken on faith.
+```java
+@Embeddable
+@EqualsAndHashCode                                  // Lombok; also a no-arg constructor
+public class OrderItemId implements Serializable {
+    private Long orderId;
+    private String productCode;
+}
+
+@Entity
+public class OrderItemEntity {
+    @EmbeddedId
+    private OrderItemId id;
+    private Integer quantity;
+    private BigDecimal price;
+}
+```
+
+The key class must have `equals()` and `hashCode()`, because Hibernate uses it to find the entity in the persistence context. It must also be `Serializable`. A table that refers to such a pair needs a foreign key with two columns, which you map with `@JoinColumns` and one `@JoinColumn` for each.
+
+The repository takes the key class as its ID type. Derived queries can look inside it:
+
+```java
+public interface OrderItemRepository extends JpaRepository<OrderItemEntity, OrderItemId> {
+    List<OrderItemEntity> findById_OrderId(Long orderId);
+}
+
+repository.findById(new OrderItemId(1L, "LAP-001"));
+```
+
+[`@IdClass`][IdClass] is the alternative. It repeats the key fields in both the entity and the key class, so `@EmbeddedId` is usually simpler.
+
+**Code:** [`embeddable/`](src/main/java/com/learning/database/embeddable)
+
+<a id="5-5"></a>
+### <span style="color:hsl(44,80%,58%)">5.5 Inheritance</span>
+
+Java has class hierarchies, a relational database has only tables. JPA offers four ways to store one in the other, and this module has an example of each. Two questions decide between them:
 
 ```mermaid
 flowchart TD
-    Q1{"Do subclasses need\nto be queried polymorphically?\n(e.g. 'all animals')"}
-    Q1 -- "No — never" --> MS["@MappedSuperclass\n(DeviceBase → Computer/MobilePhone)"]
-    Q1 -- "Yes" --> Q2{"How many columns are\nunique per subclass?"}
-    Q2 -- "Few, and NULLs are acceptable" --> ST["SINGLE_TABLE\n(Vehicle → Car/Motorcycle)"]
-    Q2 -- "Many, want NOT NULL\nand full normalization" --> JN["JOINED\n(Payment → CreditCard/BankTransfer)"]
-    Q2 -- "Rarely the right answer" --> TPC["TABLE_PER_CLASS\n(Animal → Dog/Cat)"]
+    Q1{"Do you ever query<br/>the parent type?<br/>(e.g. all vehicles)"}
+    Q1 -- "No" --> MS["@MappedSuperclass<br/>(DeviceBase: Computer, MobilePhone)"]
+    Q1 -- "Yes" --> Q2{"How many columns are<br/>specific to a subclass?"}
+    Q2 -- "Few, NULLs are fine" --> ST["SINGLE_TABLE<br/>(Vehicle: Car, Motorcycle)"]
+    Q2 -- "Many, or they must be NOT NULL" --> JN["JOINED<br/>(Payment: CreditCard, BankTransfer)"]
+    Q2 -. "rarely the right answer" .-> TPC["TABLE_PER_CLASS<br/>(Animal: Dog, Cat)"]
 ```
 
-#### <span style="color:hsl(117,80%,58%)">Strategy 1: @MappedSuperclass</span>
+| Strategy | Tables | A query for the parent type | Subclass columns `NOT NULL`? |
+|---|---|---|---|
+| [`@MappedSuperclass`][MappedSuperclass] | one per subclass | not possible | yes |
+| `SINGLE_TABLE` | one for all | one table, the fastest | not directly |
+| `JOINED` | parent + one per subclass | joins every child table | yes |
+| `TABLE_PER_CLASS` | one per subclass | `UNION ALL` over all of them | yes |
 
-No table for the parent. Each concrete subclass gets its own independent table with all parent + child columns.
+#### <span style="color:hsl(182,80%,58%)">@MappedSuperclass: shared fields only</span>
 
 ```
-computer    (id, brand, name, os)
-mobile_phone(id, brand, name, color)
+computer     (id, brand, name, os)
+mobile_phone (id, brand, name, color)
 ```
 
-```mermaid
-erDiagram
-    COMPUTER {
-        bigint id PK
-        varchar brand
-        varchar name
-        varchar os
-    }
-    MOBILE_PHONE {
-        bigint id PK
-        varchar brand
-        varchar name
-        varchar color
-    }
-```
+`DeviceBase` is not an entity, just a place to write common fields once. It has no table, so you can't query "all devices" and no foreign key can point to one. This is the usual choice for technical fields such as the audit columns in [5.14](#5-14).
 
-Notice `computer` and `mobile_phone` share no table, no FK, and no common column beyond duplicated definitions — `DeviceBase` never becomes a real table; its fields (`id`, `brand`, `name`) are just copy-pasted into each subclass's own `CREATE TABLE` by Hibernate at schema-generation time (or, here, hand-written identically in the migration).
-
-<ul>
-
-- **Cannot** query polymorphically (`SELECT * FROM DeviceBase` is impossible)
-- **Cannot** create FK relationships pointing at `DeviceBase`
-- Best for sharing common fields (id, audit fields) without needing polymorphism
-
-</ul>
-
-**File:** `DeviceBase.java` → `ComputerEntity.java`, `MobilePhoneEntity.java`
-
-#### <span style="color:hsl(254,80%,58%)">Strategy 2: SINGLE_TABLE</span>
-
-One table for the entire hierarchy. A discriminator column identifies the subclass.
+#### <span style="color:hsl(319,80%,58%)">SINGLE_TABLE: everything in one table</span>
 
 ```
 vehicle (id, dtype, brand, model, num_doors, engine_capacity_cc)
 ```
-
-```mermaid
-erDiagram
-    VEHICLE {
-        bigint id PK
-        varchar dtype "discriminator: Car | Motorcycle"
-        varchar brand
-        varchar model
-        int num_doors "NULL for Motorcycle rows"
-        int engine_capacity_cc "NULL for Car rows"
-    }
-```
-
-<ul>
-
-- `num_doors` is always NULL for motorcycles; `engine_capacity_cc` always NULL for cars
-- **Fastest queries** — no JOINs needed
-- **Cannot add NOT NULL** constraints on subclass-specific columns
-- Best when subclasses have few unique fields
-
-</ul>
-
-**File:** `VehicleEntityInheritanceType.java` → `CarEntity.java`, `MotorcycleEntity.java`
 
 ```java
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
@@ -983,727 +686,719 @@ erDiagram
 public abstract class VehicleEntityInheritanceType { ... }
 
 @DiscriminatorValue("Car")
-public class CarEntity extends VehicleEntityInheritanceType { Integer numDoors; }
+public class CarEntity extends VehicleEntityInheritanceType { private Integer numDoors; }
 ```
 
-#### <span style="color:hsl(32,80%,58%)">Strategy 3: JOINED</span>
+The **discriminator** column `dtype` says which class a row belongs to. Every query reads one table, which makes this the fastest strategy. The price is that `num_doors` has to allow `NULL`, because motorcycles have none. A `CHECK` constraint on `dtype` could still enforce it for cars.
 
-Parent table + a child table per subclass. Child PK is also a FK to the parent PK.
+#### <span style="color:hsl(97,80%,58%)">JOINED: a table for each class</span>
 
 ```
-payment            (id, amount, payment_date, dtype)
-credit_card_payment(id FK→payment, card_number, card_holder)
-bank_transfer_payment(id FK→payment, bank_name, account_number)
+payment               (id, amount, payment_date, dtype)
+credit_card_payment   (id → payment.id, card_number, card_holder)
+bank_transfer_payment (id → payment.id, bank_name, account_number)
 ```
 
-```mermaid
-erDiagram
-    PAYMENT {
-        bigint id PK
-        numeric amount
-        date payment_date
-        varchar dtype
-    }
-    CREDIT_CARD_PAYMENT {
-        bigint id PK, FK "FK -> payment.id"
-        varchar card_number
-        varchar card_holder
-    }
-    BANK_TRANSFER_PAYMENT {
-        bigint id PK, FK "FK -> payment.id"
-        varchar bank_name
-        varchar account_number
-    }
-    PAYMENT ||--o| CREDIT_CARD_PAYMENT : "id"
-    PAYMENT ||--o| BANK_TRANSFER_PAYMENT : "id"
+The common columns are in the parent table, the special ones in a child table that shares its primary key ([`CreditCardPaymentEntity`](src/main/java/com/learning/database/inheritance/entity/CreditCardPaymentEntity.java) names it with `@PrimaryKeyJoinColumn`). Every column can be `NOT NULL`. In return, loading a credit card payment joins two tables, and loading "any payment" joins all three.
+
+#### <span style="color:hsl(234,80%,58%)">TABLE_PER_CLASS: complete, separate tables</span>
+
+```
+dog (id, name, breed)
+cat (id, name, color)
 ```
 
-Loading a `CreditCardPaymentEntity` requires Hibernate to `JOIN payment ON payment.id = credit_card_payment.id` — this is the cost of full normalization: every subclass-specific column can be `NOT NULL`, but every read pays a join.
+The tables look like those of `@MappedSuperclass`, but `AnimalEntityInheritanceType` *is* an entity, so you can query all animals. Hibernate then has to combine the tables, even when you look up a single id:
 
-<ul>
+```sql
+select … from (
+    select id, name, color, cast(null as varchar) as breed, 1 as clazz_ from cat
+    union all
+    select id, name, cast(null as varchar) as color, breed, 2 as clazz_ from dog
+) where id = ?
+```
 
-- All columns can have NOT NULL constraints
-- Polymorphic queries require JOINs (slower than SINGLE_TABLE)
-- Best for normalized schemas where subclasses have many unique fields
+For that lookup to have one answer, a dog and a cat must never share an id. So both tables take their ids from one sequence, `animal_seq`, and can't use an identity column.
 
-</ul>
+**Code:** [`inheritance/`](src/main/java/com/learning/database/inheritance)
 
-**File:** `PaymentEntityInheritanceType.java` → `CreditCardPaymentEntity.java`, `BankTransferPaymentEntity.java`
+<a id="5-6"></a>
+### <span style="color:hsl(12,80%,58%)">5.6 Converters</span>
+
+How should the enum `Priority { LOW, NORMAL, HIGH }` be stored? By default JPA stores the position: 0, 1, 2. Insert a new constant in the middle and every existing row changes its meaning. [`EnumType.STRING`][EnumType] stores the name instead, which breaks when you rename a constant.
+
+An [`AttributeConverter`][AttributeConverter] lets you decide yourself. Each constant carries its database value, and the converter translates:
 
 ```java
-@Inheritance(strategy = InheritanceType.JOINED)
-public abstract class PaymentEntityInheritanceType { ... }
+public enum Priority {
+    LOW("low"), NORMAL("normal"), HIGH("high");
+    ...
+}
 
-@PrimaryKeyJoinColumn(name = "id")
-public class CreditCardPaymentEntity extends PaymentEntityInheritanceType { ... }
-```
+@Converter(autoApply = true)   // for every field of type Priority
+public class PriorityConverter implements AttributeConverter<Priority, String> {
 
-#### <span style="color:hsl(169,80%,58%)">Strategy 4: TABLE_PER_CLASS</span>
-
-Each concrete subclass has its own full table (parent columns repeated in each).
-
-```
-dog (id, name, breed)       -- id comes from shared sequence `animal_seq`
-cat (id, name, color)       -- id comes from shared sequence `animal_seq`
-```
-
-```mermaid
-erDiagram
-    DOG {
-        bigint id PK "from shared sequence animal_seq"
-        varchar name
-        varchar breed
+    public String convertToDatabaseColumn(Priority attribute) {
+        return attribute == null ? null : attribute.getDbValue();      // HIGH → "high"
     }
-    CAT {
-        bigint id PK "from shared sequence animal_seq"
-        varchar name
-        varchar color
+
+    public Priority convertToEntityAttribute(String dbData) {
+        return dbData == null ? null : Priority.fromDbValue(dbData);   // "high" → HIGH
     }
-```
-
-A polymorphic query such as `SELECT a FROM AnimalEntityInheritanceType a` cannot use a simple `JOIN` (there is no shared table) nor a discriminator column (there is no shared table for one to live on) — Hibernate is forced to generate a `SELECT ... FROM dog UNION ALL SELECT ... FROM cat`, re-executing and merging both tables' full contents on every polymorphic query.
-
-<ul>
-
-- Polymorphic queries (`SELECT a FROM AnimalEntityInheritanceType a`) use `UNION ALL` — slow on large tables
-- IDs must be globally unique across all subclass tables → use a shared sequence
-- Rarely the best choice; prefer JOINED or SINGLE_TABLE
-
-</ul>
-
-**File:** `AnimalEntityInheritanceType.java` → `DogEntity.java`, `CatEntity.java`
-
-```java
-@Inheritance(strategy = InheritanceType.TABLE_PER_CLASS)
-public abstract class AnimalEntityInheritanceType {
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "animal_seq_gen")
-    @SequenceGenerator(name = "animal_seq_gen", sequenceName = "animal_seq", allocationSize = 1)
-    private Long id;
 }
 ```
 
-**Why the shared `animal_seq` sequence matters:** if `dog` and `cat` each used their own auto-increment/identity column, both tables could independently produce a row with `id = 1`. Since a polymorphic `UNION ALL` query merges rows from both tables into one JPA result set, two entities with the same id would be indistinguishable to client code (and to Hibernate's first-level cache, which is keyed by entity type + id — a collision here is scoped to the concrete subclass, but a shared sequence keeps ids globally unique as a matter of hygiene across the whole hierarchy).
+Without `autoApply`, you put [`@Convert(converter = PriorityConverter.class)`][Convert] on each field that needs it.
 
-#### <span style="color:hsl(307,80%,58%)">Inheritance Strategy Comparison</span>
+The converter also runs on query parameters, but not on SQL you write yourself. This project got that wrong twice. V10 stored `'HIGH'` in capitals, so `findByPriority(HIGH)`, which searches for `'high'`, found nothing until V12 corrected the rows. The column's default value stayed `'NORMAL'` until V15.
 
-| Strategy            | Polymorphic queries | NOT NULL on subclass cols | JOINs needed | Schema complexity |
-|---------------------|---------------------|---------------------------|--------------|-------------------|
-| [`@MappedSuperclass`][MappedSuperclass] | ❌ No                | ✅ Yes                     | ❌ No         | Low               |
-| `SINGLE_TABLE`      | ✅ Yes               | ❌ No                      | ❌ No         | Low               |
-| `JOINED`            | ✅ Yes               | ✅ Yes                     | ✅ Yes        | Medium            |
-| `TABLE_PER_CLASS`   | ✅ (UNION ALL)       | ✅ Yes                     | ❌ No         | High              |
+**Code:** [`product/converter/`](src/main/java/com/learning/database/product/converter)
 
----
+<a id="5-7"></a>
+### <span style="color:hsl(149,80%,58%)">5.7 Computed fields</span>
 
-### <span style="color:hsl(84,80%,58%)">5.10 Projections</span>
-
-Fetch only the columns you need instead of loading entire entities.
-
-#### <span style="color:hsl(222,80%,58%)">Interface Projection (Spring Proxy)</span>
-
-Safest and most readable. Spring creates a dynamic proxy at runtime.
+Sometimes an entity should have a value that no column holds, such as the number of employees in a department. [`@Formula`][Formula] maps a field to a piece of SQL:
 
 ```java
-// projection/EmployeeNameView.java
+// DepartmentEntity
+@Formula("(SELECT COUNT(*) FROM employees e WHERE e.dept_id = dept_id)")
+private Integer employeeCount;
+```
+
+Hibernate puts the expression into the `SELECT` list and adds the table alias to `dept_id`:
+
+```sql
+select de1_0.dept_id, de1_0.dept_name,
+       (SELECT COUNT(*) FROM employees e WHERE e.dept_id = de1_0.dept_id)
+from departments de1_0
+```
+
+Things to know:
+
+- Write column names (`dept_id`), not field names, and put a subquery in parentheses.
+- The value is as old as the entity. It doesn't change when you add an employee in Java.
+- You can use the field in JPQL, for example `WHERE d.employeeCount > 2`. Hibernate repeats the whole subquery there.
+- It runs for every department you load, whether you need the number or not. For an expensive one, prefer a projection ([5.10](#5-10)).
+
+<a id="5-8"></a>
+### <span style="color:hsl(287,80%,58%)">5.8 JSON without endless loops</span>
+
+A department has employees, and each employee has a department. Turned into JSON naively, that never ends. Jackson needs to know where to stop, and there are two ways to tell it.
+
+For **one-to-many**, one side is clearly the parent. Mark the two ends as a pair:
+
+```java
+// DepartmentEntity: written to JSON
+@JsonManagedReference("dept-employee")
+private List<EmployeeEntity> employees;
+
+// EmployeeEntity: left out
+@JsonBackReference("dept-employee")
+private DepartmentEntity department;
+```
+
+```json
+{ "deptId": 1, "deptName": "Engineering",
+  "employees": [ { "empId": 1, "firstName": "Alice", … } ] }
+```
+
+The cost is that an employee's JSON never contains the department, whichever endpoint returns it.
+
+For **many-to-many** that is too strict: you want a student with courses *and* a course with students. [`@JsonIgnoreProperties`][JsonIgnoreProperties] stops one level later. It leaves out a property only for objects reached through this field:
+
+```java
+// StudentEntity
+@JsonIgnoreProperties("students")          // courses in here, without their students
+private Set<CourseEntity> courses;
+
+// CourseEntity
+@JsonIgnoreProperties("courses")           // students in here, without their courses
+private List<StudentEntity> students;
+```
+
+Both are only about the shape of the JSON. They don't load anything: a lazy collection still has to be fetched before it is serialized, which is the next topic. In a larger application you would return DTOs and need neither.
+
+<a id="5-9"></a>
+### <span style="color:hsl(64,80%,50%)">5.9 Fetching and the N+1 problem</span>
+
+Loading a department should not drag in all its employees, unless you need them. So every relationship has a fetch type:
+
+| [`FetchType`][FetchType] | Related data is loaded | Default for |
+|---|---|---|
+| `LAZY` | on first access | [`@OneToMany`][OneToMany], [`@ManyToMany`][ManyToMany] |
+| `EAGER` | always, together with the entity | [`@ManyToOne`][ManyToOne], [`@OneToOne`][OneToOne] |
+
+This project sets `LAZY` on the to-one relationships too, because an `EAGER` one can't be switched off again where you don't need it.
+
+With `LAZY`, a simple getter can run a query. Two problems follow from that.
+
+**Outside a transaction it fails.** The getter needs an open Hibernate session, otherwise it throws a [`LazyInitializationException`][LazyInitializationException]. Spring Boot hides this by default: `spring.jpa.open-in-view` keeps the session open until the response is written. This project sets it to `false`. The setting would hold a database connection for the whole request and let queries run unnoticed while the JSON is written. It is better to load what you need on purpose.
+
+**In a loop it is slow.** This is the N+1 problem: one query for the list, and one more for each of its N entries.
+
+```java
+List<DepartmentEntity> departments = departmentRepository.findAll();
+for (DepartmentEntity d : departments) {
+    d.getEmployees().size();
+}
+```
+
+```mermaid
+sequenceDiagram
+    participant App
+    participant Hib as Hibernate
+    participant DB as PostgreSQL
+
+    App->>Hib: departmentRepository.findAll()
+    Hib->>DB: SELECT … FROM departments
+    DB-->>Hib: 4 rows
+    Hib-->>App: 4 departments, employees not loaded
+    loop for each of the 4 departments
+        App->>Hib: getEmployees().size()
+        Hib->>DB: SELECT … FROM employees WHERE dept_id = ?
+        DB-->>Hib: its employees
+        Hib-->>App: the size
+    end
+    Note over App,DB: 1 + 4 = 5 queries. With 1,000 departments: 1,001
+```
+
+There are four remedies. The first two load everything in one query, so there is nothing lazy left to load.
+
+**`JOIN FETCH`** says it in the query itself:
+
+```java
+@Query("SELECT d FROM DepartmentEntity d LEFT JOIN FETCH d.employees")
+List<DepartmentEntity> findAllWithEmployees();
+```
+
+**[`@EntityGraph`][EntityGraph]** says it next to the method. The method name can still define the query, so you don't have to write JPQL. You either list the fields or refer to a graph declared on the entity:
+
+```java
+@EntityGraph(attributePaths = {"department"})
+Page<EmployeeEntity> findAll(Pageable pageable);
+
+@EntityGraph("Employee.withDepartment")                    // @NamedEntityGraph on EmployeeEntity
+List<EmployeeEntity> findByFirstNameContaining(String name);
+```
+
+The other two keep the collection lazy but load it for many parents at once. They are Hibernate annotations on the collection and help everywhere, without touching a query.
+
+**[`@BatchSize(size = 20)`][BatchSize]** loads the collections of up to 20 waiting departments when you access the first one. `DepartmentEntity` has it, so the loop above really runs 2 queries here, not 5:
+
+```sql
+select … from employees where dept_id = any (?)     -- ? = [1, 2, 3, 4]
+```
+
+**[`@Fetch(FetchMode.SUBSELECT)`][Fetch]** loads the collections of *all* departments from the original query, by repeating that query as a subselect. It is an alternative to `@BatchSize`, so choose one; a comment in `DepartmentEntity` shows where it would go.
+
+| Remedy | Extra queries for N parents | Choose it when |
+|---|---|---|
+| none | N | you rarely touch the collection |
+| `JOIN FETCH` | 0 | one query needs the data, and you write JPQL anyway |
+| `@EntityGraph` | 0 | the same, with a derived query method |
+| `@BatchSize(size = 20)` | N / 20, rounded up | you want a safety net for all queries |
+| `@Fetch(SUBSELECT)` | 1 | you usually need the collections of all parents |
+
+A join repeats the department's columns for every employee. Fetching one collection that way is fine. Fetching two in the same query multiplies their rows.
+
+Can you combine a fetch with paging? For a to-one relationship, yes, as `findAll(Pageable)` above does. For a collection, the limit must count departments and not joined rows. Hibernate 7.4 solves that on PostgreSQL by limiting the departments in a subquery. Older versions read everything and cut the page in memory, with a warning in the log.
+
+**Code:** [`DepartmentRepository`](src/main/java/com/learning/database/employee/repository/DepartmentRepository.java), [`EmployeeRepository`](src/main/java/com/learning/database/employee/repository/EmployeeRepository.java), [`DepartmentEntity`](src/main/java/com/learning/database/employee/entity/DepartmentEntity.java)
+
+<a id="5-10"></a>
+### <span style="color:hsl(202,80%,58%)">5.10 Projections</span>
+
+If you only want to show names, don't load whole entities. A **projection** selects just the columns you need. It also skips the persistence context, so there is no dirty checking. There are three kinds:
+
+**An interface**, for which Spring creates the objects. The getters match the column aliases:
+
+```java
 public interface EmployeeNameView {
     String getFirstName();
     String getLastName();
 
-    @Value("#{target.firstName + ' ' + target.lastName}")  // SpEL expression
+    @Value("#{target.firstName + ' ' + target.lastName}")
     String getFullName();
 }
 
-// EmployeeRepository.java
 @Query("SELECT e.firstName AS firstName, e.lastName AS lastName FROM EmployeeEntity e")
 List<EmployeeNameView> findEmployeeNames();
 ```
 
-#### <span style="color:hsl(359,80%,58%)">DTO / Record Projection (Constructor Expression)</span>
-
-Best for serialization and cross-layer transfer.
+**A record**, created by the query itself. It is an ordinary class, easy to test and to pass around:
 
 ```java
-// projection/EmployeeSummaryDTO.java
-public record EmployeeSummaryDTO(String firstName, String lastName, BigDecimal salary) {
-    public String fullName() { return firstName + " " + lastName; }
-}
+public record EmployeeSummaryDTO(String firstName, String lastName, BigDecimal salary) { ... }
 
-// EmployeeRepository.java
-@Query("SELECT new com.learning.database.projection.EmployeeSummaryDTO(e.firstName, e.lastName, e.salary) FROM EmployeeEntity e")
+@Query("""
+       SELECT new com.learning.database.employee.projection.EmployeeSummaryDTO(e.firstName, e.lastName, e.salary)
+       FROM EmployeeEntity e""")
 List<EmployeeSummaryDTO> findEmployeeSummaries();
 ```
 
-#### <span style="color:hsl(137,80%,58%)">Tuple Projection</span>
-
-Flexible but not type-safe. Requires string-based alias lookup and casting.
+**A [`Tuple`][Tuple]**, for results that don't deserve a class. You ask for each value by alias and type:
 
 ```java
 @Query("SELECT e.empId AS id, e.firstName AS firstName, e.salary AS salary FROM EmployeeEntity e")
 List<Tuple> findEmployeeTuples();
 
-// Usage
-for (Tuple t : tuples) {
-    Long id = t.get("id", Long.class);        // ← cast required
-    String name = t.get("firstName", String.class);
-}
+Integer id = tuple.get("id", Integer.class);
 ```
 
-**Drawback of Tuple:** No compile-time checking on alias names or types — a typo in `"firstName"` throws at runtime.
+The compiler checks neither. A misspelled alias or a wrong type, such as `Long.class` here, fails only when the line runs. Prefer the record by default.
 
-#### <span style="color:hsl(274,80%,58%)">Native Query Projection</span>
+**Code:** [`employee/projection/`](src/main/java/com/learning/database/employee/projection)
 
-```java
-@Query(nativeQuery = true, value = "SELECT * FROM employees WHERE last_name = :lastName")
-List<EmployeeEntity> findByLastName(@Param("lastName") String lastName);
-```
+<a id="5-11"></a>
+### <span style="color:hsl(339,80%,58%)">5.11 Dynamic queries with Specification</span>
 
----
-
-### <span style="color:hsl(52,80%,50%)">5.11 Dynamic Queries — JPA Specification</span>
-
-Used when query conditions are not known at compile time (search/filter APIs).
-
-**Three parts:**
-1. **Root** — the entity being queried (`FROM employees`)
-2. **CriteriaQuery** — the overall query structure
-3. **CriteriaBuilder** — creates predicates (`=`, `LIKE`, `BETWEEN`, etc.)
+A search form has several fields, and the user fills in only some of them. Writing one query for every combination is hopeless. A [`Specification`][Specification] is one condition as an object, and you combine the ones you need:
 
 ```java
-// specification/ProductSpecification.java
-
-public static Specification<ProductEntity> hasCategory(String category) {
-    return (root, query, cb) ->
-        category == null ? cb.conjunction()   // cb.conjunction() = TRUE = no-op filter
-                         : cb.equal(root.get("category"), category);
-}
-
-public static Specification<ProductEntity> priceBetween(BigDecimal min, BigDecimal max) {
-    return (root, query, cb) -> cb.between(root.get("price"), min, max);
-}
-```
-
-**Composing specifications:**
-
-```java
-// service/ProductService.java
 Specification<ProductEntity> spec = ProductSpecification.isNotDeleted()
         .and(ProductSpecification.hasCategory(category))
         .and(ProductSpecification.priceBetween(minPrice, maxPrice))
         .and(ProductSpecification.nameContains(keyword));
-
-List<ProductEntity> results = productRepository.findAll(spec);
+return productRepository.findAll(spec);
 ```
 
-**Repository must extend [`JpaSpecificationExecutor`][JpaSpecificationExecutor]:**
+Each condition is a small function. `cb.conjunction()` means "always true", so an empty field doesn't filter anything:
 
 ```java
-public interface ProductRepository
-        extends JpaRepository<ProductEntity, Long>,
-                JpaSpecificationExecutor<ProductEntity> { }
+public static Specification<ProductEntity> hasCategory(String category) {
+    return (root, query, cb) ->
+        category == null ? cb.conjunction()
+                         : cb.equal(root.get("category"), category);
+}
 ```
 
-**When NOT to use Specification:**
+`root` is the entity in the `FROM` clause, `cb` (the `CriteriaBuilder`) creates conditions, and `query` is the whole query, rarely needed. The repository must also extend [`JpaSpecificationExecutor`][JpaSpecificationExecutor].
 
-<ul>
+The values become bind parameters, so SQL injection is not possible. `LIKE` still has its own special characters, though: a user who searches for `50%` means the percent sign. `nameContains` therefore escapes `%` and `_`. Derived methods such as `findByFirstNameContaining` do this by themselves, a hand-built `cb.like` doesn't.
 
-- Static queries with fixed parameters → use method naming or [`@Query`][Query]
-- Queries requiring DB-specific features (window functions, CTEs) → use native `@Query`
+If the conditions are always the same, a method name or [`@Query`][Query] is simpler.
 
-</ul>
+**Code:** [`ProductSpecification`](src/main/java/com/learning/database/product/specification/ProductSpecification.java)
 
----
+<a id="5-12"></a>
+### <span style="color:hsl(117,80%,58%)">5.12 Dynamic queries with Query By Example</span>
 
-### <span style="color:hsl(189,80%,58%)">5.12 Dynamic Queries — Query By Example (QBE)</span>
-
-Simpler than Specification when your entity already has the fields you want to filter on. You fill in a partially-populated entity (Probe) and Spring builds the WHERE clause from non-null fields.
-
-**Three parts:**
-
-<ul>
-
-- **Probe:** a partially-filled entity instance
-- **ExampleMatcher:** defines how fields are compared (case-insensitive, CONTAINS, ignore nulls, etc.)
-- **Example:** [`Example.of(probe, matcher)`][Example] — the final query spec
-
-</ul>
+For simple searches there is an even shorter way: fill in an entity as an example, and Spring searches for rows like it.
 
 ```java
-// service/ProductService.java
 EmployeeEntity probe = new EmployeeEntity();
-probe.setFirstName("ali");   // only filter on firstName
+probe.setFirstName("ali");
 
 ExampleMatcher matcher = ExampleMatcher.matchingAll()
         .withMatcher("firstName", ExampleMatcher.GenericPropertyMatchers.contains().ignoreCase())
         .withIgnoreNullValues()
         .withIgnorePaths("empId", "salary", "colA", "colB");
 
-List<EmployeeEntity> results = employeeRepository.findAll(Example.of(probe, matcher));
-// Generates: WHERE LOWER(first_name) LIKE '%ali%'
+employeeRepository.findAll(Example.of(probe, matcher));   // WHERE lower(first_name) LIKE '%ali%'
 ```
 
-**Useful matcher methods:**
+The [`ExampleMatcher`][ExampleMatcher] says how to compare. Fields that are `null` are ignored. That is the default, but watch out for primitive fields: an `int` in the entity is never `null` and would search for 0.
 
-| Method                           | Effect                                      |
-|----------------------------------|---------------------------------------------|
-| `.withIgnoreCase("field")`       | Case-insensitive comparison                 |
-| `.withIgnorePaths("field")`      | Exclude this field from the WHERE clause    |
-| `.withIgnoreNullValues()`        | Null probe fields = no filter (most common) |
-| `.withNullHandler(INCLUDE)`      | Null probe fields = `IS NULL` in WHERE      |
-| `.withStringMatcher(CONTAINING)` | Apply LIKE `%value%` to all String fields   |
+| Matcher method | Effect |
+|---|---|
+| `withIgnoreCase("field")` | compare without upper and lower case |
+| `withStringMatcher(CONTAINING)` | `LIKE '%value%'` for all text fields |
+| `withIgnorePaths("field")` | leave this field out |
+| `withIncludeNullValues()` | a `null` field means `IS NULL` |
 
----
+It can't express ranges ("price between 10 and 20"). For those, use a Specification.
 
-### <span style="color:hsl(327,80%,58%)">5.13 @Embeddable & @EmbeddedId (Composite Keys)</span>
+**Code:** [`ProductService.findEmployeesByExample`](src/main/java/com/learning/database/product/service/ProductService.java)
 
-When a primary key spans multiple columns, use [`@Embeddable`][Embeddable] + [`@EmbeddedId`][EmbeddedId].
+<a id="5-13"></a>
+### <span style="color:hsl(254,80%,58%)">5.13 Paging: Page, Slice and Window</span>
 
-```
-jpa_order_item PK: (order_id, product_code)
-```
+Nobody wants 100,000 rows at once. Spring Data offers three ways to return them in portions:
+
+| | [`Page`][Page] | [`Slice`][Slice] | [`Window`][Window] (keyset) |
+|---|---|---|---|
+| Knows | the total and whether there is more | whether there is more | whether there is more |
+| Extra query | `COUNT` | none (reads one row more) | none (reads one row more) |
+| Finds its place by | skipping rows (`OFFSET`) | skipping rows | the last row you saw |
+| Jump to page 7 | yes | yes | no, only onwards |
+| Good for | "page 3 of 7" | "load more" | endless lists that change while you read |
 
 ```java
-// entity/embeddable/OrderItemId.java
-@Embeddable
-public class OrderItemId implements Serializable {  // must be Serializable
-    private Long orderId;
-    private String productCode;
-    // equals() and hashCode() are required — use @EqualsAndHashCode (Lombok) or write manually
-}
-
-// entity/embeddable/OrderItemEntity.java
-@Entity
-public class OrderItemEntity {
-    @EmbeddedId
-    private OrderItemId id;
-
-    private Integer quantity;
-    private BigDecimal price;
-}
+Page<EmployeeEntity>   findAll(Pageable pageable);
+Slice<EmployeeEntity>  findByFirstName(String firstName, Pageable pageable);
+Window<EmployeeEntity> findTop10By(ScrollPosition position, Sort sort);
 ```
 
-**Repository lookup with composite key:**
+To walk through all slices, process first and ask `hasNext()` afterwards, or you miss the last one:
 
 ```java
-// OrderItemRepository.java
-public interface OrderItemRepository extends JpaRepository<OrderItemEntity, OrderItemId> {
-    List<OrderItemEntity> findById_OrderId(Long orderId);  // navigate into embedded id
-}
-
-// Usage
-OrderItemId key = new OrderItemId(1L, "LAP-001");
-Optional<OrderItemEntity> item = repo.findById(key);
+Pageable next = PageRequest.of(0, 10, Sort.by("name"));
+Slice<ProductEntity> slice;
+do {
+    slice = productRepository.findByCategoryAndDeletedFalse("Book", next);
+    slice.forEach(this::process);
+    next = slice.nextPageable();
+} while (slice.hasNext());
 ```
 
-> **Alternative:** [`@IdClass`][IdClass] — same result, but the key fields are duplicated on both the entity class and the ID class. `@EmbeddedId` is generally preferred because the key is a proper object you can pass around.
+#### <span style="color:hsl(32,80%,58%)">Always sort by something unique</span>
 
----
-
-### <span style="color:hsl(104,80%,58%)">5.14 Spring Data Auditing</span>
-
-Automatically fills `createdBy`, `createdDate`, `lastModifiedBy`, `lastModifiedDate` on save/update, plus [`@Version`][Version] for optimistic locking.
-
-**Setup:**
+Each page is a separate query. If you sort by salary only and many employees earn the same, the database may order them differently each time. We tried it with 200 equal salaries: walking through all pages returned 210 rows, but only 171 different employees. The other 39 never appeared. So add the id at the end:
 
 ```java
-// config/AuditConfig.java
-@Configuration
-@EnableJpaAuditing(auditorAwareRef = "auditorAware")
-public class AuditConfig {
-    @Bean
-    public AuditorAware<String> auditorAware() {
-        // In production: read from SecurityContextHolder
-        return () -> Optional.of("system");
-    }
+Sort.by("salary").descending().and(Sort.by("empId"))
+```
+
+#### <span style="color:hsl(169,80%,58%)">The two problems with OFFSET</span>
+
+`OFFSET 1000` makes the database read 1,000 rows and throw them away. The further you scroll, the slower it gets. And if somebody inserts a row on page 1 while you read it, everything moves down by one, and page 2 begins with a row you have already seen.
+
+**Keyset scrolling** solves the second problem completely. It remembers the last row you saw and asks for the rows after it. Spring Data adds the id to the sort by itself:
+
+```java
+Sort sort = Sort.by(Sort.Direction.DESC, "salary");
+Window<EmployeeEntity> first = employeeRepository.findTop10By(ScrollPosition.keyset(), sort);
+if (first.hasNext()) {
+    ScrollPosition next = first.positionAt(first.size() - 1);
+    Window<EmployeeEntity> second = employeeRepository.findTop10By(next, sort);
 }
 ```
 
-**Base class (extended by entities that need auditing):**
+```sql
+-- the last row was salary 75000, emp_id 2
+WHERE salary < 75000 OR salary = 75000 AND emp_id > 2
+ORDER BY salary DESC, emp_id
+FETCH FIRST 11 ROWS ONLY
+```
+
+**The first problem is not solved by this SQL alone.** With an index on `(salary DESC, emp_id)` you would expect PostgreSQL to jump straight to the cursor. But it can't turn this `OR` into a starting point. We measured it in the middle of a table with 200,000 rows:
+
+| Query for 10 rows | Rows read and thrown away |
+|---|---|
+| `OFFSET 100000` | 100,000 |
+| keyset, as Spring Data writes it | 99,998 |
+| keyset, plus `AND salary <= ?` (the cursor's salary) | almost none |
+
+The extra condition doesn't change the result, but it gives the index a place to start. For a large table, write the query yourself and add it. (The demo tables are small and have no such index.)
+
+#### <span style="color:hsl(307,80%,58%)">Two traps in the Window API</span>
+
+- `ScrollPosition.offset(n)` means *after* the row with index n. The first window starts at `ScrollPosition.offset()`, and `offset(0)` skips the first row.
+- Don't use one repository method for both offset and keyset scrolling. Spring Data JPA 4.1 caches the SQL of the first call and reuses it for the other kind, without the cursor. `ProductRepository` therefore has two methods.
+
+**Code:** [`ProductService`](src/main/java/com/learning/database/product/service/ProductService.java) · **Tests:** [`ProductScrollIT`](src/test/java/com/learning/database/ProductScrollIT.java), [`ProductServiceIT`](src/test/java/com/learning/database/ProductServiceIT.java)
+
+<a id="5-14"></a>
+### <span style="color:hsl(84,80%,58%)">5.14 Auditing</span>
+
+Who created this row, and when was it changed last? Spring Data can fill in such fields whenever an entity is saved. They live in a base class ([`@MappedSuperclass`](#5-5)), and `ProductEntity` extends it:
 
 ```java
-// entity/common/AuditableBase.java
 @MappedSuperclass
 @EntityListeners(AuditingEntityListener.class)
 public abstract class AuditableBase {
-    @CreatedBy    private String createdBy;
-    @CreatedDate  private LocalDateTime createdDate;
+    @CreatedBy        private String createdBy;
+    @CreatedDate      private LocalDateTime createdDate;
     @LastModifiedBy   private String lastModifiedBy;
     @LastModifiedDate private LocalDateTime lastModifiedDate;
-    @Version      private Long version;   // optimistic locking
+    @Version          private Long version;      // not auditing, see 5.18
 }
 ```
 
-**`@Version` — Optimistic Locking:**  
-Hibernate increments `version` on every UPDATE. If two transactions read the same row and both try to update it, the second one throws [`OptimisticLockException`][OptimisticLockException] — no data is silently overwritten.
+`@EnableJpaAuditing` switches it on, and an `AuditorAware` bean answers the question "who?". Here it always says `system`; a real application would ask Spring Security for the current user.
 
-**`ProductEntity` extends `AuditableBase`** so every product save/update fills these fields automatically.
+This works through entity events, so **SQL that doesn't go through an entity isn't audited**. After a bulk update or an upsert ([5.16](#5-16)), `lastModifiedDate` still shows the old date. If you need a complete record, use a database trigger or set the columns in the statement.
 
----
+**Code:** [`audit/`](src/main/java/com/learning/database/audit)
 
-### <span style="color:hsl(242,80%,58%)">5.15 Soft Delete</span>
+<a id="5-15"></a>
+### <span style="color:hsl(222,80%,58%)">5.15 Soft delete</span>
 
-Soft delete keeps rows in the database but marks them invisible with a `deleted = true` flag.
+A soft delete keeps the row and only marks it: `deleted = true`. That is useful when people want things back or when other rows still refer to it. It takes two parts: turning `DELETE` into an `UPDATE`, and hiding the marked rows from queries. Hibernate offers three ways, and the module has one entity for each:
 
-**Three annotations work together:**
+| | [`@Filter`][Filter] (`ProductEntity`) | [`@SQLRestriction`][SQLRestriction] (`StockItemEntity`) | [`@SoftDelete`][SoftDelete] (`NoteEntity`) |
+|---|---|---|---|
+| Hides deleted rows | only while you enable it | always | always |
+| Can show deleted rows | yes | only with native SQL | only with native SQL |
+| Applies to `findById` | **no** | yes | yes |
+| Turns `DELETE` into `UPDATE` | with `@SQLDelete` | with `@SQLDelete` | by itself |
+| `deleted` is a field of the entity | yes | yes | no, Hibernate manages the column |
+| Since Hibernate | – | 6.3 (replaces `@Where`) | 6.4 |
+
+If deleted simply means gone, take `@SoftDelete`. It is one annotation:
 
 ```java
-// entity/softdelete/ProductEntity.java
-
-@SQLDelete(sql = "UPDATE product SET deleted = true WHERE id = ? AND version = ?")
-// ↑ Overrides Hibernate's DELETE SQL. repo.deleteById(id) runs this UPDATE instead.
-
-@FilterDef(name = "deletedProductFilter", parameters = @ParamDef(name = "isDeleted", type = Boolean.class))
-// ↑ Declares the Hibernate filter and its parameter type.
-
-@Filter(name = "deletedProductFilter", condition = "deleted = :isDeleted")
-// ↑ Appends WHERE deleted = :isDeleted to all queries when the filter is enabled.
+@Entity
+@SoftDelete(columnName = "deleted")
+public class NoteEntity { ... }
 ```
 
-**Service usage — enable/disable the filter per request:**
+`@SQLRestriction` needs the SQL for the delete as well:
 
 ```java
-// service/ProductService.java
-public List<ProductEntity> findActiveProducts() {
+@SQLDelete(sql = "UPDATE stock_item SET deleted = true WHERE id = ?")
+@SQLRestriction("deleted = false")
+public class StockItemEntity { ... }
+```
+
+Choose `@Filter` if some screens must show the deleted rows, for example for an administrator. The filter has a parameter, and you switch it on in the current session:
+
+```java
+@SQLDelete(sql = "UPDATE product SET deleted = true WHERE id = ? AND version = ?")
+@FilterDef(name = "deletedProductFilter", parameters = @ParamDef(name = "isDeleted", type = Boolean.class))
+@Filter(name = "deletedProductFilter", condition = "deleted = :isDeleted")
+public class ProductEntity extends AuditableBase { ... }
+
+// ProductService
+private List<ProductEntity> findAllWithFilter(boolean isDeleted) {
     Session session = entityManager.unwrap(Session.class);
-    session.enableFilter("deletedProductFilter").setParameter("isDeleted", false);
-    List<ProductEntity> products = productRepository.findAll();  // WHERE deleted = false
+    session.enableFilter("deletedProductFilter").setParameter("isDeleted", isDeleted);
+    List<ProductEntity> products = productRepository.findAll();
     session.disableFilter("deletedProductFilter");
     return products;
 }
 ```
 
-> Without enabling the filter, `findAll()` returns **all** rows including deleted ones. The filter must be explicitly activated per Session/request.
+The danger is forgetting it: without the filter, every query returns deleted rows too. `ProductRepository` therefore puts the condition into its method names, as in `findByDeletedFalse`.
 
----
+Whatever you choose, **a deleted row still counts for unique constraints**. Product names are unique, so you can't create a new "Old Keyboard" while the deleted one is there: the answer is `409`. The upsert in the next section brings the old one back instead.
 
-### <span style="color:hsl(19,80%,58%)">5.16 Paging, Sorting & Slicing</span>
+**Code:** [`softdelete/`](src/main/java/com/learning/database/softdelete), [`ProductEntity`](src/main/java/com/learning/database/product/entity/ProductEntity.java)
 
-#### <span style="color:hsl(157,80%,58%)">Page vs Slice</span>
+<a id="5-16"></a>
+### <span style="color:hsl(359,80%,58%)">5.16 Bulk updates and upserts</span>
 
-|                   | [`Page<T>`][Page]                 | [`Slice<T>`][Slice]                         |
-|-------------------|---------------------------|------------------------------------|
-| Runs COUNT query  | ✅ Yes                     | ❌ No                               |
-| Knows total pages | ✅ Yes                     | ❌ No                               |
-| Knows hasNext()   | ✅ Yes                     | ✅ Yes                              |
-| Best for          | Traditional pagination UI | Infinite scroll / batch processing |
+To give a whole department a raise, you could load every employee, change the salary and let Hibernate write one `UPDATE` each. One statement does the same without loading anything:
 
 ```java
-// EmployeeRepository.java
-
-// Page — useful when you need "Page 3 of 7"
-Page<EmployeeEntity> findByDepartment_DeptId(Integer deptId, Pageable pageable);
-
-// Slice — useful for "Load more" buttons (no total count needed)
-Slice<EmployeeEntity> findByFirstName(String firstName, Pageable pageable);
+@Transactional
+@Modifying(clearAutomatically = true, flushAutomatically = true)
+@Query("UPDATE VERSIONED EmployeeEntity e SET e.salary = e.salary * :multiplier WHERE e.department.deptId = :deptId")
+int updateSalaryByDepartment(@Param("deptId") Integer deptId, @Param("multiplier") BigDecimal multiplier);
 ```
 
-**Service usage:**
+[`@Modifying`][Modifying] tells Spring Data that this is not a `SELECT`. `@Transactional` is needed because your own query methods don't get a transaction automatically.
 
-```java
-// Page with sorting
-Pageable pageable = PageRequest.of(0, 10, Sort.by("salary").descending());
-Page<EmployeeEntity> page = employeeRepository.findByDepartment_DeptId(1, pageable);
+The statement goes straight to the database, past the persistence context. The other three words deal with what can go wrong there:
 
-page.getContent();          // List<EmployeeEntity> for this page
-page.getTotalElements();    // total rows matching the query
-page.getTotalPages();       // total number of pages
-page.getNumber();           // current page index (0-based)
-page.hasNext();             // is there a next page?
+- **`clearAutomatically`**: entities you have already loaded still show the old salary. This empties the persistence context, so the next `findById` reads again.
+- **`flushAutomatically`**: emptying it would also throw away changes that are not written yet, silently. This writes them first.
+- **`VERSIONED`**: a plain bulk `UPDATE` doesn't touch the `@Version` column. Somebody who loaded an employee before the raise could then save the old salary over the new one, and the version check ([5.18](#5-18)) wouldn't notice. `VERSIONED` is Hibernate's addition to JPQL. In plain SQL, write `version = version + 1`.
 
-// Slice — iterating through all results in batches
-Slice<ProductEntity> slice = productRepository.findByCategory("Book", PageRequest.of(0, 10));
-while (slice.hasNext()) {
-    slice.getContent().forEach(product -> process(product));
-    slice = productRepository.findByCategory("Book", slice.nextPageable());
-}
+With `nativeQuery = true` you use table and column names, and annotations such as `@SQLDelete` play no part. `purgeDeletedByCategory` uses that to really delete rows.
+
+#### <span style="color:hsl(137,80%,58%)">Upsert</span>
+
+"Insert it, or update it if it exists" looks like a `findByName` followed by a `save`. But two requests can both find nothing and both insert. PostgreSQL does it in one atomic statement:
+
+```sql
+INSERT INTO product (name, price, category, priority, deleted, version)
+VALUES (:name, :price, :category, 'normal', false, 0)
+ON CONFLICT (name) DO UPDATE SET
+    price    = EXCLUDED.price,
+    category = EXCLUDED.category,
+    deleted  = false,
+    version  = product.version + 1
 ```
 
----
+`EXCLUDED` is the row that could not be inserted. `ON CONFLICT (name)` needs a unique constraint on that column, which V11 adds. `deleted = false` brings a soft-deleted product back. Without it, the call would report success for a product nobody can see.
 
-### <span style="color:hsl(294,80%,58%)">5.17 Stored Procedures & DB Functions</span>
+#### <span style="color:hsl(274,80%,58%)">Batching for saveAll()</span>
 
-Three ways to call stored procedures/functions in Spring Data JPA.
-
-#### <span style="color:hsl(72,80%,58%)">Method 1: @Query (nativeQuery) — Simplest for PostgreSQL functions</span>
-
-```java
-// Works for any PostgreSQL function that returns a value
-@Query(nativeQuery = true, value = "SELECT get_total_employees()")
-Integer getTotalEmployeeCountNative();
-
-@Query(nativeQuery = true, value = "SELECT get_employee_count_by_dept(:deptId)")
-Integer getCountByDept(@Param("deptId") Integer deptId);
-```
-
-#### <span style="color:hsl(209,80%,58%)">Method 2: @NamedStoredProcedureQuery + @Procedure (JPA 2.1)</span>
-
-```java
-// On the entity class:
-@NamedStoredProcedureQuery(
-    name = "Employee.getTotalCount",
-    procedureName = "get_total_employees",
-    resultClasses = Integer.class
-)
-@Entity public class EmployeeEntity { ... }
-
-// In the repository:
-@Procedure(name = "Employee.getTotalCount")
-Integer getTotalEmployeeCount();
-```
-
-#### <span style="color:hsl(347,80%,58%)">Method 3: StoredProcedureQuery via EntityManager — For IN/OUT params</span>
-
-```java
-// service/ProductService.java
-StoredProcedureQuery query = entityManager.createStoredProcedureQuery("get_dept_salary_stats");
-query.registerStoredProcedureParameter("p_dept_id", Integer.class,   ParameterMode.IN);
-query.registerStoredProcedureParameter("p_min_sal", BigDecimal.class, ParameterMode.OUT);
-query.registerStoredProcedureParameter("p_max_sal", BigDecimal.class, ParameterMode.OUT);
-query.registerStoredProcedureParameter("p_avg_sal", BigDecimal.class, ParameterMode.OUT);
-
-query.setParameter("p_dept_id", 1);
-query.execute();
-
-BigDecimal min = (BigDecimal) query.getOutputParameterValue("p_min_sal");
-BigDecimal max = (BigDecimal) query.getOutputParameterValue("p_max_sal");
-BigDecimal avg = (BigDecimal) query.getOutputParameterValue("p_avg_sal");
-```
-
-**Stored functions available (V9 migration):**
-
-| Function                                                      | Parameters   | Returns       |
-|---------------------------------------------------------------|--------------|---------------|
-| `get_total_employees()`                                       | —            | `INTEGER`     |
-| `get_employee_count_by_dept(p_dept_id)`                       | `IN INTEGER` | `INTEGER`     |
-| `get_dept_salary_stats(p_dept_id, OUT min, OUT max, OUT avg)` | IN/OUT       | `NUMERIC` × 3 |
-
----
-
-### <span style="color:hsl(124,80%,58%)">5.18 JDBC — RowMapper, ResultSetExtractor, RowCallbackHandler</span>
-
-Three JDBC callback interfaces for different use cases.
-
-**File:** `service/JdbcDemoService.java`
-
-#### <span style="color:hsl(262,80%,58%)">RowMapper — map each row to an object</span>
-
-```java
-// Returns List<EmployeeRow>; Spring iterates the ResultSet for you
-RowMapper<EmployeeRow> mapper = (rs, rowNum) -> new EmployeeRow(
-        rs.getInt("emp_id"),
-        rs.getString("first_name"),
-        rs.getString("last_name"),
-        rs.getDouble("salary")
-);
-List<EmployeeRow> employees = jdbcTemplate.query("SELECT * FROM employees", mapper);
-```
-
-**Use when:** Simple row-to-object mapping, get back a [`List<T>`][List].
-
-#### <span style="color:hsl(39,80%,58%)">ResultSetExtractor — control the entire ResultSet</span>
-
-```java
-// Returns a single complex object built from all rows
-ResultSetExtractor<Map<String, List<String>>> extractor = rs -> {
-    Map<String, List<String>> result = new LinkedHashMap<>();
-    while (rs.next()) {
-        result.computeIfAbsent(rs.getString("dept_name"), k -> new ArrayList<>())
-              .add(rs.getString("full_name"));
-    }
-    return result;
-};
-Map<String, List<String>> deptMap = jdbcTemplate.query(sql, extractor);
-// { "Engineering": ["Alice Murphy", "Bob Singh", ...], "Marketing": [...] }
-```
-
-**Use when:** Building a complex object from multiple related rows (e.g., dept → list of employees).
-
-#### <span style="color:hsl(177,80%,58%)">RowCallbackHandler — process rows with no return value</span>
-
-```java
-// No return value — processes each row in-place (streaming / reporting)
-RowCallbackHandler handler = rs -> System.out.printf("%-12s %.2f%n",
-        rs.getString("first_name"), rs.getDouble("salary"));
-
-jdbcTemplate.query("SELECT * FROM employees WHERE salary > ?", handler, 70000.0);
-```
-
-**Use when:** Processing very large result sets without loading everything into memory (streaming export, reporting).
-
-#### <span style="color:hsl(314,80%,58%)">Summary</span>
-
-| Callback                                      | Returns           | When to use                         |
-|-----------------------------------------------|-------------------|-------------------------------------|
-| [`RowMapper<T>`][RowMapper]                   | [`List<T>`][List] | Simple row → object mapping         |
-| [`ResultSetExtractor<T>`][ResultSetExtractor] | Any single `T`    | Complex multi-row aggregation       |
-| [`RowCallbackHandler`][RowCallbackHandler]    | `void`            | Streaming, no data stored in memory |
-
----
-
-### <span style="color:hsl(92,80%,58%)">5.19 NamedParameterJdbcTemplate</span>
-
-Replaces positional `?` with named `:paramName` placeholders. More readable when queries have many parameters.
-
-```java
-// Dependency: included transitively via spring-boot-starter-data-jpa
-
-String sql = """
-    SELECT emp_id, first_name, last_name, salary
-    FROM employees
-    WHERE dept_id = :deptId AND salary > :minSalary
-    ORDER BY salary DESC
-    """;
-
-Map<String, Object> params = Map.of("deptId", 1, "minSalary", 70000.0);
-
-List<EmployeeRow> result = namedJdbc.query(sql, params, (rs, rowNum) ->
-        new EmployeeRow(rs.getInt("emp_id"), rs.getString("first_name"),
-                        rs.getString("last_name"), rs.getDouble("salary")));
-```
-
----
-
-### <span style="color:hsl(230,80%,58%)">5.20 Connection Pool (HikariCP)</span>
-
-Spring Boot uses **HikariCP** by default — "fast, simple, reliable, lightweight." A connection pool exists because opening a fresh TCP connection to PostgreSQL is expensive relative to running a query on it: PostgreSQL forks a new backend process per connection, negotiates SSL/auth, and initializes session state — work that would otherwise be repeated on every single request if the driver opened and closed a raw socket each time. A pool amortizes that cost by keeping a set of already-authenticated connections open and handing them out and back like a lending library.
-
-Configuration in `application.yml` (this repo's actual settings, not illustrative values):
+When there are many different rows to write, the trips to the database cost more than the statements. `application.yml` lets Hibernate send up to 50 at a time:
 
 ```yaml
-spring:
-  datasource:
-    hikari:
-      pool-name: learning-db-pool
-      maximum-pool-size: 10           # max concurrent DB connections
-      minimum-idle: 2                 # keep at least 2 alive at all times
-      idle-timeout: 30000             # remove idle connection after 30s
-      max-lifetime: 1800000           # max connection lifetime 30min (rotate before DB closes it)
-      connection-timeout: 20000       # throw if no connection available after 20s
-      leak-detection-threshold: 5000  # warn if a connection is held for > 5s (helps find leaks)
-      auto-commit: true               # Spring manages transactions — default is fine
+spring.jpa.properties.hibernate:
+  jdbc.batch_size: 50
+  order_inserts: true    # sort by entity type, so that equal statements stay together
+  order_updates: true
 ```
 
-**How connection pooling works:**
+**This has no effect on inserts of entities with `GenerationType.IDENTITY`**, and most entities here use it. The database creates such an id during the insert, so Hibernate has to run each one at once to learn it. Batched inserts need `GenerationType.SEQUENCE`, best with an `allocationSize` such as 50, so that one call to the sequence yields many ids. Or use JDBC ([5.20](#5-20)).
+
+**Code:** [`EmployeeRepository`](src/main/java/com/learning/database/employee/repository/EmployeeRepository.java), [`ProductRepository`](src/main/java/com/learning/database/product/repository/ProductRepository.java) · **Test:** [`BulkUpdateIT`](src/test/java/com/learning/database/BulkUpdateIT.java)
+
+<a id="5-17"></a>
+### <span style="color:hsl(52,80%,50%)">5.17 Transactions</span>
+
+A transaction makes several statements one unit: either all of them happen, or none. In Spring you put [`@Transactional`][Transactional] on a method. Spring wraps the object in a proxy that opens a transaction before the method and commits it afterwards. The proxy only sees calls from outside. **If a method calls another method of its own class, the annotation on the second one has no effect.**
+
+The annotation has settings for four questions: what if there already is a transaction, what may it see of others, when does it roll back, and how long may it take?
+
+#### <span style="color:hsl(189,80%,58%)">Propagation: is there already a transaction?</span>
+
+| Propagation | Caller has a transaction | Caller has none |
+|---|---|---|
+| `REQUIRED` *(default)* | join it | start one |
+| `REQUIRES_NEW` | pause it and start a separate one | start one |
+| `SUPPORTS` | join it | run without |
+| `NOT_SUPPORTED` | pause it and run without | run without |
+| `MANDATORY` | join it | throw [`IllegalTransactionStateException`][IllegalTransactionStateException] |
+| `NEVER` | throw `IllegalTransactionStateException` | run without |
+| `NESTED` | set a savepoint and roll back only to that (**not with JPA**, see below) | start one |
+
+`REQUIRED` is right almost always. The usual reason for `REQUIRES_NEW` is an audit entry: it should say what was attempted, *especially* if the attempt failed. In a joined transaction, the rollback would erase the entry as well.
+
+```java
+// TransactionDemoService
+@Transactional
+public void giveRaiseWithAudit(Integer deptId, BigDecimal multiplier) {
+    int updated = employeeRepository.updateSalaryByDepartment(deptId, multiplier);
+    auditLogService.log("Salary updated for " + updated + " employees in dept " + deptId);
+    // an exception from here on undoes the raise, but not the audit entry
+}
+
+// AuditLogService, a different class, so that the call goes through its proxy
+@Transactional(propagation = Propagation.REQUIRES_NEW)
+public void log(String message) { ... }
+```
 
 ```mermaid
 sequenceDiagram
-    participant Req as Request thread
-    participant Pool as HikariCP Pool (max=10, min-idle=2)
-    participant PG as PostgreSQL backend process
+    participant S as giveRaiseWithAudit()
+    participant A as AuditLogService.log()
+    participant DB as PostgreSQL
 
-    Req->>Pool: getConnection()
-    alt idle connection available
-        Pool-->>Req: hand out existing connection (no new socket)
-    else pool below maximum-pool-size
-        Pool->>PG: open new TCP connection + authenticate
-        PG-->>Pool: connection established
-        Pool-->>Req: hand out new connection
-    else pool exhausted (10 already checked out)
-        Pool--xReq: block up to connection-timeout (20s), then throw
-    end
-    Req->>Req: run query / transaction
-    Req->>Pool: connection.close()
-    Note over Pool: NOT a real close — connection is\nreturned to the pool, socket stays open
-    Pool->>Pool: idle-timeout (30s) evicts unused connections\nabove minimum-idle#59; max-lifetime (30min)\nforcibly rotates even busy ones
+    S->>DB: BEGIN (transaction 1)
+    S->>DB: UPDATE salaries
+    S->>A: log(...)
+    Note over S,A: transaction 1 is paused
+    A->>DB: BEGIN (transaction 2, on a second connection)
+    A->>DB: INSERT audit entry
+    A->>DB: COMMIT (transaction 2)
+    A-->>S: transaction 1 continues
+    Note over S: something fails
+    S->>DB: ROLLBACK (transaction 1)
+    Note over DB: the raise is undone,<br/>the audit entry stays
 ```
 
-**`leak-detection-threshold: 5000`** — if a connection is checked out of the pool for longer than 5 seconds without being returned, HikariCP logs a warning with the stack trace of where it was borrowed. This exists because a forgotten `connection.close()` (or an exception path that skips it) permanently removes that connection from the pool — with a `maximum-pool-size` of 10, only 10 such leaks are needed to starve the entire application of database access.
+The diagram shows a real audit table. The demo's `log()` only writes a line to the application log.
 
-**`ddl-auto: none` + `open-in-view: false`** (also in `application.yml`, and directly relevant to the topics above):
+A paused transaction keeps its connection, so `REQUIRES_NEW` needs a second one from the [pool](#5-21). If many requests do this at once, they can all hold one connection and wait forever for another.
 
-<ul>
+`NESTED` doesn't work with JPA. Inside a transaction, Spring's `JpaTransactionManager` refuses it with a `NestedTransactionNotSupportedException`. A savepoint could undo the rows, but not the entities Hibernate has already changed in memory. With plain JDBC and `JdbcTransactionManager` it works.
 
-- `spring.jpa.hibernate.ddl-auto: none` — Hibernate is forbidden from creating or altering tables itself; Flyway (§3) is the single source of schema truth. Letting both Hibernate auto-DDL and Flyway manage the schema is a common source of drift and is deliberately avoided here.
-- `spring.jpa.open-in-view: false` — by default Spring Boot keeps the Hibernate [`Session`][Session] (and therefore a checked-out DB connection) open for the entire HTTP request, including view rendering, so that lazy associations can still be accessed after the [`@Transactional`][Transactional] service method returns. This is the "Open Session In View" pattern, and it is disabled here deliberately: it hides N+1 queries (§5.6) inside the view layer, holds a pooled connection for the whole request instead of just the transactional portion, and turns [`LazyInitializationException`][LazyInitializationException] (which should surface immediately, inside the service layer) into a much later, harder-to-diagnose failure. With it off, any lazy access outside the transaction fails fast, which is exactly why this repo uses `JOIN FETCH`, [`@EntityGraph`][EntityGraph], and DTO projections (§5.10, §5.21) rather than relying on lazy loading from a controller.
+#### <span style="color:hsl(327,80%,58%)">Isolation: what may it see of others?</span>
 
-</ul>
+If nobody else used the database, a transaction would never be surprised. The SQL standard names three surprises, each a bit more subtle than the one before:
 
-**Pool size rule of thumb:**
-```
-pool_size = (number_of_cores × 2) + number_of_disks
-```
-For a 4-core machine with 1 disk: start with `pool_size = 9`, tune from there.
-
-**Other popular connection pools:**
-
-<ul>
-
-- **C3P0** — older, not Spring Boot auto-configured
-- **Tomcat JDBC** — `spring.datasource.type=org.apache.tomcat.jdbc.pool.DataSource`
-- **Apache DBCP2** — `spring.datasource.type=org.apache.commons.dbcp2.BasicDataSource`
-- **Oracle UCP** — best with Oracle DB; supports labelling, RAC failover, Application Continuity
-
-</ul>
-
-### <span style="color:hsl(7,80%,58%)">5.21 @EntityGraph — Eager-Loading Graphs</span>
-
-**Problem it solves:** `JOIN FETCH` in JPQL eagerly loads an association, but it forces you to write a custom [`@Query`][Query] — you lose the convenience of derived query method names. [`@EntityGraph`][EntityGraph] decouples the fetch strategy from the query method, so you can write `findByFirstNameContaining(…)` and still get the join.
-
-**Two forms:**
-
-**Named EntityGraph (declared on the entity):**
-```java
-// Entity — declare the graph once
-@NamedEntityGraph(
-    name = "Employee.withDepartment",
-    attributeNodes = @NamedAttributeNode("department")
-)
-@Entity
-public class EmployeeEntity { ... }
-
-// Repository — reference by name; Hibernate adds LEFT OUTER JOIN departments automatically
-@EntityGraph("Employee.withDepartment")
-List<EmployeeEntity> findByFirstNameContaining(String name);
-```
-
-**Ad-hoc EntityGraph (no declaration on the entity needed):**
-```java
-// attributePaths lists fields to eagerly fetch, using Java field names
-@EntityGraph(attributePaths = {"department"})
-Page<EmployeeEntity> findAll(Pageable pageable);
-```
-
-**Generated SQL (either form):**
-```sql
-SELECT e.*, d.*
-FROM employees e
-LEFT OUTER JOIN departments d ON e.dept_id = d.dept_id
-WHERE e.first_name LIKE ?
-```
-
-**@EntityGraph vs JOIN FETCH — when to use each:**
-
-|                                   | `@EntityGraph`             | `JOIN FETCH` in JPQL                        |
-|-----------------------------------|----------------------------|---------------------------------------------|
-| Works with derived method names   | Yes                        | No (needs custom `@Query`)                  |
-| Works with [`Pageable`][Pageable] | Yes (separate COUNT query) | No (Hibernate warns — in-memory pagination) |
-| Flexibility                       | Limited to simple paths    | Full JPQL control                           |
-| Best for                          | Clean repo APIs            | Complex multi-join queries                  |
-
-**Files:** `EmployeeEntity.java` (lines 22–25), `EmployeeRepository.java` (lines 97–108)
-
----
-
-### <span style="color:hsl(145,80%,58%)">5.22 @Lock — Pessimistic & Optimistic Locking</span>
-
-Concurrent transactions that both read then write the same row can produce **lost updates**: transaction A reads a row, transaction B reads the same row, A writes back its (now stale) change, B writes back its own stale change — silently overwriting A's update as if it never happened. Neither transaction saw an error; the data is simply wrong. Spring Data JPA exposes three locking modes via [`@Lock`][Lock] that each defend against this differently.
+- **Dirty read:** you see a change that another transaction has not committed. If it rolls back, you have read something that never existed.
+- **Non-repeatable read:** you read a row twice and get two different values, because someone committed a change in between.
+- **Phantom read:** you run a query twice and get different *rows*, because someone inserted or deleted some in between.
 
 ```mermaid
 sequenceDiagram
-    participant TxA as Transaction A
-    participant TxB as Transaction B
-    participant DB as employees row (salary)
+    participant A as Transaction A
+    participant DB as PostgreSQL
+    participant B as Transaction B
 
-    Note over TxA,TxB: Without any locking — the lost update problem
-    TxA->>DB: SELECT salary (reads 50000)
-    TxB->>DB: SELECT salary (reads 50000)
-    TxA->>DB: UPDATE salary = 50000 + 1000 = 51000
-    TxA->>DB: COMMIT
-    TxB->>DB: UPDATE salary = 50000 + 2000 = 52000
-    TxB->>DB: COMMIT
-    Note over DB: Final salary = 52000 —\nTx A's +1000 raise is silently lost
+    A->>DB: SELECT salary of employee 5
+    DB-->>A: 50000
+    B->>DB: UPDATE salary to 60000, COMMIT
+    A->>DB: SELECT salary of employee 5
+    DB-->>A: READ COMMITTED: 60000 (non-repeatable read)
+    Note over A,DB: with REPEATABLE READ, A would read 50000 again
 ```
 
-#### <span style="color:hsl(282,80%,58%)">Pessimistic Write — `SELECT … FOR NO KEY UPDATE`</span>
+The isolation level decides which of them you accept. The standard only sets a minimum, and **PostgreSQL is stricter than it has to be**:
+
+| Level | Dirty read | Non-repeatable read | Phantom read |
+|---|---|---|---|
+| `READ_UNCOMMITTED` | allowed, but never in PostgreSQL | possible | possible |
+| `READ_COMMITTED` *(PostgreSQL's default)* | no | possible | possible |
+| `REPEATABLE_READ` | no | no | allowed, but never in PostgreSQL |
+| `SERIALIZABLE` | no | no | no |
+
+PostgreSQL treats the first two levels the same. For `REPEATABLE_READ`, it gives the whole transaction one snapshot of the database, so nothing new can appear in it.
+
+A snapshot still leaves one problem, called **write skew**. Two doctors are on call, and at least one must stay. Both ask for the evening off at the same moment. Each transaction looks at its own snapshot, sees two doctors and removes one. They changed different rows, so neither notices the other, and nobody is on call. Only `SERIALIZABLE` detects this.
+
+The two strict levels report a conflict by aborting one of the transactions with SQLSTATE `40001` ("could not serialize access"). **Whoever uses them must be ready to run the transaction again.** The PostgreSQL manual has the [exact rules](https://www.postgresql.org/docs/18/transaction-iso.html).
+
+```java
+@Transactional(isolation = Isolation.REPEATABLE_READ, readOnly = true)
+public List<EmployeeEntity> repeatableReadExample() { ... }
+```
+
+#### <span style="color:hsl(104,80%,58%)">Rollback rules</span>
+
+An exception rolls the transaction back if it is a `RuntimeException` or an `Error`. **After a checked exception, Spring commits.** Both can be changed:
+
+```java
+@Transactional(rollbackFor = Exception.class)                       // checked exceptions too
+@Transactional(noRollbackFor = IllegalArgumentException.class)      // commit despite this one
+```
+
+An exception that you catch inside the method never reaches the proxy, so it doesn't roll anything back either.
+
+#### <span style="color:hsl(242,80%,58%)">Timeout and read-only</span>
+
+`@Transactional(timeout = 3)` gives the transaction 3 seconds. No clock interrupts your Java code, though. Each statement gets the time that is left, and the first database access after the deadline fails: a query with a `TransactionTimedOutException`, a `findById` with a `JpaSystemException`. A slow HTTP call in between runs to its end.
+
+`@Transactional(readOnly = true)` belongs on every method that only reads. It does two things here:
+
+- Hibernate skips dirty checking, which saves memory and time.
+- PostgreSQL enforces it: a write fails with `cannot execute UPDATE in a read-only transaction`. So does a row lock.
+
+An application can also use the flag to send such transactions to a read replica, but it has to set up that routing itself.
+
+**Code:** [`transaction/`](src/main/java/com/learning/database/transaction) · **Test:** [`TransactionDemoIT`](src/test/java/com/learning/database/TransactionDemoIT.java)
+
+<a id="5-18"></a>
+### <span style="color:hsl(19,80%,58%)">5.18 Locking</span>
+
+Even with transactions, two people can overwrite each other's work. Employee 5 earns 50,000 and is to get two raises:
+
+```mermaid
+sequenceDiagram
+    participant A as Transaction A (+1000)
+    participant DB as employee 5
+    participant B as Transaction B (+2000)
+
+    A->>DB: read salary: 50000
+    B->>DB: read salary: 50000
+    A->>DB: write 51000, COMMIT
+    B->>DB: write 52000, COMMIT
+    Note over DB: 52000 instead of 53000:<br/>A's raise is lost
+```
+
+This is a **lost update**, and no error appears anywhere. PostgreSQL's default level `READ_COMMITTED` allows it. There are two ways to prevent it. The *optimistic* one assumes that collisions are rare and only checks for them. The *pessimistic* one makes the others wait.
+
+#### <span style="color:hsl(157,80%,58%)">Optimistic: check before writing</span>
+
+The entity gets a version number, which Hibernate raises with every change:
+
+```java
+@Version
+private Long version;
+```
+
+Every `UPDATE` now says which version it is based on. If someone else was faster, that version is gone and the statement finds no row:
+
+```mermaid
+sequenceDiagram
+    participant A as Transaction A
+    participant DB as employee 5
+    participant B as Transaction B
+
+    A->>DB: read salary 50000, version 3
+    B->>DB: read salary 50000, version 3
+    A->>DB: UPDATE … SET salary=51000, version=4 WHERE emp_id=5 AND version=3
+    DB-->>A: 1 row, COMMIT
+    B->>DB: UPDATE … SET salary=52000, version=4 WHERE emp_id=5 AND version=3
+    DB-->>B: 0 rows
+    Note over B: exception, rollback
+```
+
+Hibernate reports the 0 rows as an exception, which reaches your code as Spring's `OptimisticLockingFailureException`. The loser has to read the row again and decide anew. This application answers with `409 Conflict`.
+
+This also works over a longer time, without any open transaction: a web form can carry the version along while a person thinks. The protection has a gap, though. SQL that you write yourself has to raise the version too, as shown in [5.16](#5-16).
+
+`@Version` needs no further annotation. [`@Lock(LockModeType.OPTIMISTIC)`][Lock] is for a rarer case: your transaction only *reads* a row, but its result is valid only if that row hasn't changed by the end. Hibernate then reads the version once more before the commit. `findByEmail` shows it.
+
+#### <span style="color:hsl(294,80%,58%)">Pessimistic: make the others wait</span>
+
+Here the row is locked at the moment you read it:
 
 ```java
 @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -1711,850 +1406,245 @@ sequenceDiagram
 Optional<EmployeeEntity> findByIdForUpdate(@Param("id") Integer id);
 ```
 
-Generated SQL (Hibernate 7 on PostgreSQL, as logged by `EmployeeLockingIT`):
-```sql
-select ee1_0.emp_id, …, ee1_0.version from employees ee1_0 where ee1_0.emp_id=? for no key update of ee1_0
-```
-
-The row is locked the moment it is read. Any other transaction attempting to lock that row (`FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`) or to update or delete it will **block** until this transaction commits or rolls back. Use this when two concurrent transactions are likely to update the same row — e.g. account balance transfers.
-
-Hibernate's PostgreSQL dialect asks for `FOR NO KEY UPDATE`, the slightly weaker sibling of `FOR UPDATE` (other databases get `FOR UPDATE`): it blocks everything above but not the `FOR KEY SHARE` lock that foreign-key checks take, so inserting a row whose foreign key points at the locked row does not have to wait. It is the same row lock a plain `UPDATE` of non-key columns takes.
-
 ```mermaid
 sequenceDiagram
-    participant TxA as Transaction A
-    participant DB as PostgreSQL (row lock)
-    participant TxB as Transaction B
+    participant A as Transaction A
+    participant DB as employee 5
+    participant B as Transaction B
 
-    TxA->>DB: SELECT ... FOR NO KEY UPDATE (empId=5)
-    DB-->>TxA: row locked, salary=50000
-    TxB->>DB: SELECT ... FOR NO KEY UPDATE (empId=5)
-    Note over TxB,DB: TxB blocks — row is already locked by TxA
-    TxA->>DB: UPDATE salary = 51000
-    TxA->>DB: COMMIT (lock released)
-    DB-->>TxB: lock acquired, salary=51000 (TxA's write is visible)
-    TxB->>DB: UPDATE salary = 51000 + 2000 = 53000
-    TxB->>DB: COMMIT
-    Note over DB: Final salary = 53000 — both updates applied correctly, in order
+    A->>DB: SELECT … FOR NO KEY UPDATE
+    DB-->>A: 50000, row is locked
+    B->>DB: SELECT … FOR NO KEY UPDATE
+    Note over B,DB: B has to wait
+    A->>DB: UPDATE salary to 51000, COMMIT
+    DB-->>B: 51000, now locked for B
+    B->>DB: UPDATE salary to 53000, COMMIT
+    Note over DB: 53000: both raises count
 ```
 
-#### <span style="color:hsl(60,80%,50%)">Pessimistic Read — `SELECT FOR SHARE`</span>
+A lock lives as long as its transaction. Outside of one, Hibernate refuses the query ("No active transaction"). That is why `EmployeeService` wraps these methods. An ordinary `SELECT` doesn't wait: it reads the last committed value.
+
+Two variants of the lock are worth knowing:
+
+- **`FOR NO KEY UPDATE`** is what Hibernate 7 uses on PostgreSQL. The better-known `FOR UPDATE` is a little stronger: it also blocks inserts of rows that *refer to* the locked one, because their foreign key check needs it.
+- **`PESSIMISTIC_READ`** becomes `FOR SHARE`. Several transactions can hold it at the same time, and writers wait for all of them. Use it when a row must not change while you work with it. It isn't a safe way to start an update: if two transactions both hold it and both want to write, each waits for the other, and PostgreSQL has to abort one (deadlock).
+
+#### <span style="color:hsl(72,80%,58%)">Which one?</span>
+
+| | Optimistic (`@Version`) | Pessimistic (`@Lock`) |
+|---|---|---|
+| On a conflict | the later one fails and must retry | the later one waits |
+| Cost without a conflict | almost none | a lock and an open transaction |
+| Good for | most web applications, few conflicts | many writers on one row, such as a stock counter |
+| Watch out for | handling the exception | long transactions and deadlocks |
+
+Start with `@Version` on every entity that people can edit. Add a lock where conflicts are frequent.
+
+**Code:** [`EmployeeRepository`](src/main/java/com/learning/database/employee/repository/EmployeeRepository.java), [`EmployeeService`](src/main/java/com/learning/database/employee/service/EmployeeService.java) · **Test:** [`EmployeeLockingIT`](src/test/java/com/learning/database/EmployeeLockingIT.java)
+
+<a id="5-19"></a>
+### <span style="color:hsl(209,80%,58%)">5.19 Functions and stored procedures</span>
+
+Sometimes the logic already lives in the database. PostgreSQL distinguishes two things, and you call them differently:
+
+| | Function | Procedure |
+|---|---|---|
+| Call | `SELECT get_total_employees()` | `CALL proc_dept_salary_stats(...)` |
+| Result | a return value | `OUT` parameters |
+| Here | `get_total_employees`, `get_employee_count_by_dept`, `get_dept_salary_stats` (V9) | `proc_dept_salary_stats` (V13) |
+
+For a **function**, a native query in the repository is all you need. For example:
 
 ```java
-@Lock(LockModeType.PESSIMISTIC_READ)
-@Query("SELECT e FROM EmployeeEntity e WHERE e.empId = :id")
-Optional<EmployeeEntity> findByIdForShare(@Param("id") Integer id);
+@Query(nativeQuery = true, value = "SELECT get_employee_count_by_dept(:deptId)")
+Integer getCountByDept(@Param("deptId") Integer deptId);
 ```
 
-Generated SQL:
-```sql
-select ee1_0.emp_id, …, ee1_0.version from employees ee1_0 where ee1_0.emp_id=? for share of ee1_0
-```
-
-Multiple readers can hold a shared lock simultaneously. Writers (`UPDATE`, `DELETE`, `FOR UPDATE` / `FOR NO KEY UPDATE`) are blocked until all shared locks are released. Use when you want to prevent writes while allowing concurrent reads. PostgreSQL refuses row locks in a read-only transaction (`cannot execute SELECT FOR SHARE in a read-only transaction`), which is why `EmployeeService.readWithSharedLock` is `@Transactional` without `readOnly = true`.
-
-#### <span style="color:hsl(197,80%,58%)">Optimistic — version-based conflict detection</span>
+JPA's own way is to declare it on an entity and refer to it in the repository with [`@Procedure`][Procedure]. Despite the name, that also works for a function, but Hibernate has to be told. Otherwise it sends a `CALL`, which PostgreSQL rejects:
 
 ```java
-@Lock(LockModeType.OPTIMISTIC)
-Optional<EmployeeEntity> findByEmail(String email);
-```
-
-No SQL-level lock is acquired at read time. Instead, Hibernate checks at commit time whether the [`@Version`][Version] column changed since you read the row — it re-reads it (`select version as version_ from employees where emp_id=?`) even though this transaction never modified the row. If it changed (another transaction updated the row), Hibernate throws [`OptimisticLockException`][OptimisticLockException] and rolls back.
-
-```java
-// EmployeeEntity.java — the version field that powers optimistic locking (column added by V14;
-// ProductEntity inherits the same field from AuditableBase)
-@Version
-private Long version;
-```
-
-Without a `@Version` attribute Hibernate refuses the lock mode outright (`Entity '…EmployeeEntity' has no version and may not be locked at level OPTIMISTIC`), which is why V14 adds the column.
-
-```mermaid
-sequenceDiagram
-    participant TxA as Transaction A
-    participant DB as product row (version)
-    participant TxB as Transaction B
-
-    TxA->>DB: SELECT * (reads version=3)
-    TxB->>DB: SELECT * (reads version=3)
-    TxA->>DB: UPDATE ... SET version=4 WHERE id=? AND version=3
-    Note over DB: matches 1 row — version bumped to 4
-    TxA->>DB: COMMIT
-    TxB->>DB: UPDATE ... SET version=4 WHERE id=? AND version=3
-    Note over DB: matches 0 rows — version is already 4, not 3
-    DB-->>TxB: OptimisticLockException thrown, transaction rolls back
-```
-
-Hibernate implements this by silently appending `AND version = ?` to every `UPDATE`/`DELETE` it issues for a `@Version`-annotated entity, and checking the affected-row count: if it's zero, someone else committed a change since you read the row, and Hibernate raises `OptimisticLockException` instead of silently applying a stale write. JPQL bulk updates (§5.23) bypass this check and leave the version untouched.
-
-**Comparison:**
-
-|                     | Pessimistic Write                                        | Pessimistic Read                | Optimistic                            |
-|---------------------|----------------------------------------------------------|---------------------------------|---------------------------------------|
-| SQL lock            | `FOR NO KEY UPDATE` (PostgreSQL), `FOR UPDATE` elsewhere | `FOR SHARE`                     | None                                  |
-| Blocking            | Yes                                                      | Only for writers                | No                                    |
-| Failure point       | At read (waits or times out)                             | At read                         | At commit (`OptimisticLockException`) |
-| Best for            | High-contention writes                                   | Read-heavy, protect from writes | Low-contention, high-throughput       |
-| Requires `@Version` | No                                                       | No                              | Yes                                   |
-
-**Files:** `EmployeeRepository.java` (lines 119–139), `EmployeeEntity.java`, `EmployeeService.java`, `AuditableBase.java`
-
----
-
-### <span style="color:hsl(335,80%,58%)">5.23 @Modifying — Bulk UPDATE / DELETE</span>
-
-[`@Modifying`][Modifying] marks a non-SELECT [`@Query`][Query] (UPDATE, DELETE, INSERT via native SQL). Without it, Spring Data throws an exception because it expects a SELECT.
-
-**Why not just `save()` in a loop?**
-
-<ul>
-
-- `findAll()` + modify + `saveAll()` loads every entity into the first-level cache, runs a dirty check per entity, and issues one UPDATE per entity.
-- `@Modifying` issues a single SQL statement that the database executes in bulk — orders of magnitude faster for large sets.
-
-</ul>
-
-```java
-// Bulk salary raise for an entire department — one SQL UPDATE statement
-@Modifying(clearAutomatically = true)
-@Transactional
-@Query("UPDATE EmployeeEntity e SET e.salary = e.salary * :multiplier WHERE e.department.deptId = :deptId")
-int updateSalaryByDepartment(@Param("deptId") Integer deptId, @Param("multiplier") BigDecimal multiplier);
-
-// Bulk soft-delete by category
-@Modifying(clearAutomatically = true)
-@Transactional
-@Query("UPDATE ProductEntity p SET p.deleted = true WHERE p.category = :category")
-int softDeleteByCategory(@Param("category") String category);
-
-// Bulk hard-delete via native SQL — bypasses @SQLDelete interception
-@Modifying
-@Transactional
-@Query(nativeQuery = true, value = "DELETE FROM product WHERE category = :category AND deleted = true")
-int purgeDeletedByCategory(@Param("category") String category);
-```
-
-**`clearAutomatically = true`** — After the bulk UPDATE, the first-level cache (Hibernate's identity map) may hold stale snapshots of those entities. Setting this flag forces Hibernate to clear the cache so that any subsequent `findById(…)` re-queries the database rather than returning the stale cached version.
-
-**[`@Transactional`][Transactional] is required** — Spring Data repositories are not transactional by default for methods annotated with `@Query` that perform writes.
-
-**JPQL vs Native SQL for `@Modifying`:**
-
-<ul>
-
-- JPQL (`EmployeeEntity e SET e.salary`) — entity-level, respects type conversions and field mappings.
-- Native (`nativeQuery = true`) — raw SQL, targets the actual table and column names. Bypasses Hibernate entity lifecycle, so [`@SQLDelete`][SQLDelete] is NOT triggered.
-
-</ul>
-
-**Files:** `EmployeeRepository.java` (lines 150–175), `ProductRepository.java` (lines 101–127)
-
----
-
-### <span style="color:hsl(112,80%,58%)">5.24 @Transactional — Propagation, Isolation, rollbackFor, timeout</span>
-
-Spring's [`@Transactional`][Transactional] is more than "wrap this in a transaction." It controls five distinct behaviors: propagation, isolation, rollback rules, timeout, and the read-only flag.
-
-#### <span style="color:hsl(250,80%,58%)">Propagation — what happens when a transactional method calls another</span>
-
-| Propagation            | Behaviour                                                                                                                       |
-|------------------------|---------------------------------------------------------------------------------------------------------------------------------|
-| `REQUIRED` *(default)* | Join the caller's transaction if one exists. Create a new one otherwise.                                                        |
-| `REQUIRES_NEW`         | Always suspend the caller's transaction and start a brand new independent one.                                                  |
-| `MANDATORY`            | Must run inside an existing transaction. Throws [`IllegalTransactionStateException`][IllegalTransactionStateException] if none. |
-| `SUPPORTS`             | Join if one exists; run non-transactionally if not.                                                                             |
-| `NOT_SUPPORTED`        | Always suspend any active transaction; run without one.                                                                         |
-| `NEVER`                | Must NOT have an active transaction. Throws if one exists.                                                                      |
-| `NESTED`               | Create a savepoint inside the existing transaction. Rollback goes to the savepoint, not the beginning.                          |
-
-**The REQUIRES_NEW audit pattern** — a canonical use case:
-
-```java
-// TransactionDemoService.java
-@Transactional
-public void giveRaiseWithAudit(Integer deptId, BigDecimal multiplier) {
-    int updated = employeeRepository.updateSalaryByDepartment(deptId, multiplier);
-    // runs in REQUIRES_NEW → commits independently even if the outer tx throws
-    auditLogService.log("Salary updated for " + updated + " employees in dept " + deptId);
-    // throw new RuntimeException("Simulated failure");  // audit log still committed!
-}
-
-// AuditLogService.java
-@Transactional(propagation = Propagation.REQUIRES_NEW)
-public void log(String message) {
-    // saved in its own transaction — survives outer rollback
-}
-```
-
-The whole point of this pattern is that an audit trail must be trustworthy *especially* when the operation it's auditing failed. If `log()` simply joined the caller's transaction (the `REQUIRED` default), a rollback in `giveRaiseWithAudit` would erase the audit entry along with the salary update — the one situation where you most want a durable record of what was attempted. (The demo's `AuditLogService.log()` only writes a log line; a real one would `INSERT` into an audit table inside that `REQUIRES_NEW` transaction, as the diagram shows.)
-
-```mermaid
-sequenceDiagram
-    participant Caller as giveRaiseWithAudit()<br/>(outer @Transactional, REQUIRED)
-    participant TxOuter as Outer DB transaction
-    participant AuditSvc as AuditLogService.log()<br/>(REQUIRES_NEW)
-    participant TxInner as Inner DB transaction (suspended outer)
-
-    Caller->>TxOuter: BEGIN (outer tx)
-    Caller->>TxOuter: UPDATE employees SET salary = salary * multiplier
-    Caller->>AuditSvc: log("Salary updated...")
-    AuditSvc->>TxOuter: suspend outer transaction
-    AuditSvc->>TxInner: BEGIN (new, independent tx)
-    AuditSvc->>TxInner: INSERT audit entry
-    AuditSvc->>TxInner: COMMIT  ← durable regardless of what happens next
-    AuditSvc->>TxOuter: resume outer transaction
-    Caller->>Caller: throw RuntimeException("Simulated failure")
-    Caller->>TxOuter: ROLLBACK (salary update undone)
-    Note over TxInner,TxOuter: Result: salary change is undone,<br/>but the audit log entry survives — it was committed independently
-```
-
-#### <span style="color:hsl(27,80%,58%)">Isolation — what concurrent transactions can see</span>
-
-| Isolation Level                         | Dirty Read | Non-Repeatable Read | Phantom Read |
-|-----------------------------------------|------------|---------------------|--------------|
-| `READ_UNCOMMITTED`                      | Possible   | Possible            | Possible     |
-| `READ_COMMITTED` *(PostgreSQL default)* | Prevented  | Possible            | Possible     |
-| `REPEATABLE_READ`                       | Prevented  | Prevented           | Possible     |
-| `SERIALIZABLE`                          | Prevented  | Prevented           | Prevented    |
-
-```java
-@Transactional(isolation = Isolation.READ_COMMITTED, readOnly = true)
-public List<EmployeeEntity> readCommittedExample() { ... }
-
-@Transactional(isolation = Isolation.SERIALIZABLE)
-public void serializableExample() { ... }
-```
-
-**Anomaly definitions:**
-
-<ul>
-
-- **Dirty read** — you read a row another transaction has modified but not yet committed. If that transaction rolls back, your data never existed.
-- **Non-repeatable read** — you read the same row twice in one transaction and get different values (another transaction committed a change between your two reads).
-- **Phantom read** — you run the same range query twice and get different rows (another transaction inserted/deleted rows matching your predicate between reads).
-
-</ul>
-
-```mermaid
-sequenceDiagram
-    participant A as Tx A (READ_UNCOMMITTED)
-    participant B as Tx B
-    Note over A,B: Dirty read — allowed by the standard under READ_UNCOMMITTED (never on PostgreSQL)
-    B->>B: UPDATE employees SET salary=99999 (not yet committed)
-    A->>A: SELECT salary → reads 99999
-    B->>B: ROLLBACK
-    Note over A: Tx A acted on a salary value<br/>that never actually existed in the database
-```
-
-```mermaid
-sequenceDiagram
-    participant A as Tx A (READ_COMMITTED)
-    participant B as Tx B
-    Note over A,B: Non-repeatable read — possible under READ_COMMITTED
-    A->>A: SELECT salary → reads 50000
-    B->>B: UPDATE salary=60000#59; COMMIT
-    A->>A: SELECT salary again → reads 60000
-    Note over A: Same row, same transaction,<br/>two different values
-```
-
-```mermaid
-sequenceDiagram
-    participant A as Tx A (REPEATABLE_READ)
-    participant B as Tx B
-    Note over A,B: Phantom read — possible under REPEATABLE_READ
-    A->>A: SELECT * FROM employees WHERE salary > 80000 → 3 rows
-    B->>B: INSERT new employee (salary=90000)#59; COMMIT
-    A->>A: SELECT * FROM employees WHERE salary > 80000 again → 4 rows
-    Note over A: Same predicate, same transaction,<br/>a new "phantom" row appeared
-```
-
-PostgreSQL is worth calling out specifically here, because it is stricter than the table above in two places ([PostgreSQL docs, Table 13.1](https://www.postgresql.org/docs/18/transaction-iso.html)):
-
-<ul>
-
-- **`READ_UNCOMMITTED` behaves exactly like `READ_COMMITTED`.** PostgreSQL accepts the level but never returns uncommitted data, so the dirty read in the first diagram cannot happen here — `/api/transactions/isolation/read-uncommitted` runs a plain read-committed transaction.
-- **`REPEATABLE_READ` is snapshot isolation (MVCC)**, so phantom reads cannot happen either — the second `SELECT` in the phantom diagram still returns 3 rows. What it does allow is a *serialization anomaly* such as write skew (two transactions each check a condition, then write rows that together break it). Only `SERIALIZABLE` (Serializable Snapshot Isolation) detects that, aborting one transaction with a serialization failure (SQLSTATE `40001`) that the application must retry.
-
-</ul>
-
-The standard's anomaly table describes the *worst case a standard-conforming database is allowed to exhibit* at each level, not what every engine does — the four [`Isolation`][Isolation] values are what Spring/JPA expose portably across databases, so always check your database's actual guarantees when it matters.
-
-#### <span style="color:hsl(165,80%,58%)">rollbackFor / noRollbackFor</span>
-
-Spring only rolls back on [`RuntimeException`][RuntimeException] and [`Error`][Error] by default. Checked exceptions commit.
-
-```java
-// Roll back even for checked exceptions
-@Transactional(rollbackFor = Exception.class)
-public void rollbackForCheckedExample() throws Exception { ... }
-
-// Don't roll back for this specific exception — let the transaction commit
-@Transactional(noRollbackFor = IllegalArgumentException.class)
-public void noRollbackForExample(Integer empId) { ... }
-```
-
-#### <span style="color:hsl(302,80%,58%)">timeout and readOnly</span>
-
-```java
-@Transactional(timeout = 3)          // roll back if the tx runs > 3 seconds
-public List<EmployeeEntity> timeoutExample() { ... }
-
-@Transactional(readOnly = true)      // skip dirty checking; may route to read replica
-public List<EmployeeEntity> readOnlyExample() { ... }
-```
-
-`timeout` is enforced per JDBC statement, not by a watchdog: Spring computes a deadline when the transaction starts, each query gets the *remaining* time as its JDBC query timeout, and a statement started after the deadline fails (`TransactionTimedOutException`). Time spent outside the database — a slow HTTP call, a `Thread.sleep` — is not interrupted; the transaction only fails at its next database access.
-
-`readOnly = true` benefits:
-
-<ul>
-
-- Hibernate skips dirty checking (Spring switches the session to `FlushMode.MANUAL` and loads entities read-only) → less memory and CPU.
-- On PostgreSQL the flag is enforced by the server: Spring calls `Connection.setReadOnly(true)`, the PostgreSQL JDBC driver starts the transaction read-only, and any `INSERT`/`UPDATE`/`DELETE` or row lock fails with `cannot execute … in a read-only transaction`.
-- A routing `DataSource` (e.g. Spring's `AbstractRoutingDataSource` keyed on `TransactionSynchronizationManager.isCurrentTransactionReadOnly()`) can send such transactions to a read replica.
-
-</ul>
-
-**Files:** `TransactionDemoService.java`, `AuditLogService.java`
-
----
-
-### <span style="color:hsl(80,80%,58%)">5.25 Window / ScrollPosition API (Keyset Pagination)</span>
-
-Introduced in **Spring Data JPA 3.1** (Spring Boot 3.1+). Provides cursor/keyset-based pagination as a first-class API, replacing the traditional [`Page<T>`][Page] + OFFSET approach for performance-sensitive infinite-scroll scenarios.
-
-#### <span style="color:hsl(217,80%,58%)">The problem with OFFSET pagination</span>
-
-```sql
--- Page 100 of results (OFFSET = 100 * 10 = 1000)
-SELECT * FROM employees ORDER BY salary DESC LIMIT 10 OFFSET 1000
-```
-
-The database must scan and discard the first 1000 rows on every page request. Cost is O(N) per page — each page gets slower, linearly, the deeper users scroll.
-
-#### <span style="color:hsl(355,80%,58%)">Keyset pagination — cost independent of depth</span>
-
-Instead of skipping rows, the cursor remembers the sort key value of the last seen row and uses it as a `WHERE` predicate:
-
-```sql
--- First page
-SELECT * FROM employees ORDER BY salary DESC LIMIT 10
-
--- Next page (cursor from the last row: salary = 75000, emp_id = 2).
--- Spring Data adds the id as a tie-breaker, so rows sharing salary 75000 are neither skipped nor repeated:
-SELECT * FROM employees WHERE salary < 75000 OR (salary = 75000 AND emp_id > 2)
-ORDER BY salary DESC, emp_id LIMIT 10
-```
-
-With an index on the sort keys (`salary, emp_id`) the `WHERE` clause becomes an index seek — no scanning, no skipping. (The demo tables are too small to need one, so they don't have it.)
-
-```mermaid
-flowchart TB
-    subgraph Offset["OFFSET pagination — cost grows with depth"]
-        direction LR
-        O1["Page 1\nOFFSET 0"] --> O2["Page 2\nOFFSET 10\n(scan+discard 10)"]
-        O2 --> O3["Page 3\nOFFSET 20\n(scan+discard 20)"]
-        O3 --> O100["Page 100\nOFFSET 1000\n(scan+discard 1000)"]
-    end
-    subgraph Keyset["Keyset (Window/ScrollPosition) — constant cost"]
-        direction LR
-        K1["Page 1\nWHERE none\n(index seek)"] --> K2["Page 2\nWHERE salary < 82000\n(index seek)"]
-        K2 --> K3["Page 3\nWHERE salary < 75000\n(index seek)"]
-        K3 --> K100["Page 100\nWHERE salary < X\n(index seek — same cost as page 1)"]
-    end
-```
-
-#### <span style="color:hsl(132,80%,58%)">Spring Data API</span>
-
-```java
-// Repository
-Window<EmployeeEntity> findTop10By(ScrollPosition position, Sort sort);
-Window<ProductEntity>  findTop10ByDeletedFalse(ScrollPosition position, Sort sort);
-
-// Service — first page
-Window<EmployeeEntity> first = employeeRepository.findTop10By(
-    ScrollPosition.keyset(),
-    Sort.by(Sort.Direction.DESC, "salary")
-);
-
-// Service — next page
-if (first.hasNext()) {
-    ScrollPosition next = first.positionAt(first.size() - 1);
-    Window<EmployeeEntity> second = employeeRepository.findTop10By(next, sort);
-}
-```
-
-[`Window<T>`][Window] is like [`Slice<T>`][Slice] but also holds [`ScrollPosition`][ScrollPosition] cursors for every element, enabling forward scrolling without maintaining external state.
-
-**Offset ScrollPosition** — same API, uses traditional OFFSET internally:
-```java
-ScrollPosition position = ScrollPosition.offset();          // initial position — NOT offset(0)
-Window<ProductEntity> page = productRepository.findFirst10ByDeletedFalse(position, sort);
-ScrollPosition next = page.positionAt(page.size() - 1);    // offset(n) = "after row n" → OFFSET n + 1
-```
-
-`ScrollPosition.offset(n)` means *after the element at index n* — Spring Data runs `OFFSET n + 1` — so `offset(0)` silently skips the first row. That is why `GET /api/products/scroll/offset` takes no parameter on the first call, then the `nextCursor.offset` it returned.
-
-Offset and keyset scrolling use **separate repository methods** (`findFirst10ByDeletedFalse` vs `findTop10ByDeletedFalse`) on purpose: Spring Data JPA 4.1 caches a derived query's SQL per (sort, which arguments are null) *before* it looks at the scroll type, so after one offset call, a keyset call on the same method reused `… ORDER BY price OFFSET ?` without its `WHERE` cursor and returned the wrong rows. `ProductScrollIT` pins both behaviours.
-
-**Comparison:**
-
-|                      | [`Page<T>`][Page] | `Slice<T>`  | `Window<T>` (keyset)                   |
-|----------------------|-------------------|-------------|----------------------------------------|
-| COUNT query          | Yes               | No          | No                                     |
-| OFFSET scan          | Yes               | Yes         | No — uses WHERE cursor                 |
-| Performance at depth | O(N)              | O(N)        | Constant (index seek on the sort keys) |
-| Random page access   | Yes               | No          | No — forward only                      |
-| Best for             | Numbered pages    | "Load more" | Infinite scroll on large tables        |
-
-**Files:** `EmployeeRepository.java` (lines 228–243), `ProductRepository.java` (lines 80 and 90), `ProductService.java` (lines 106–148)
-
----
-
-### <span style="color:hsl(270,80%,58%)">5.26 @SQLRestriction vs @Filter (Soft Delete Approaches)</span>
-
-Both approaches hide soft-deleted rows from queries, but with very different trade-offs.
-
-#### <span style="color:hsl(47,80%,50%)">@Filter (ProductEntity) — opt-in per session</span>
-
-```java
-@Entity
-@SQLDelete(sql = "UPDATE product SET deleted = true WHERE id = ? AND version = ?")
-@FilterDef(
-    name = "deletedProductFilter",
-    parameters = @ParamDef(name = "isDeleted", type = Boolean.class)
+// EmployeeEntity
+@NamedStoredProcedureQuery(
+    name = "Employee.getTotalCount",
+    procedureName = "get_total_employees",
+    hints = @QueryHint(name = "org.hibernate.callableFunction", value = "true")
 )
-@Filter(name = "deletedProductFilter", condition = "deleted = :isDeleted")
-public class ProductEntity extends AuditableBase { ... }
+
+// EmployeeRepository; must be called inside a transaction
+@Procedure(name = "Employee.getTotalCount")
+Integer getTotalEmployeeCount();
 ```
 
-The filter is **not active by default**. You must enable it per Hibernate [`Session`][Session]:
+For a **procedure** with several `OUT` parameters, use a [`StoredProcedureQuery`][StoredProcedureQuery]:
 
 ```java
-// Show only non-deleted rows
-Session session = entityManager.unwrap(Session.class);
-session.enableFilter("deletedProductFilter").setParameter("isDeleted", false);
-List<ProductEntity> active = productRepository.findAll();
-session.disableFilter("deletedProductFilter");
-
-// Show only deleted rows (admin view)
-session.enableFilter("deletedProductFilter").setParameter("isDeleted", true);
-List<ProductEntity> deleted = productRepository.findAll();
-session.disableFilter("deletedProductFilter");
+// ProductService
+StoredProcedureQuery query = entityManager.createStoredProcedureQuery("proc_dept_salary_stats");
+query.registerStoredProcedureParameter("p_dept_id", Integer.class,    ParameterMode.IN);
+query.registerStoredProcedureParameter("p_min_sal", BigDecimal.class, ParameterMode.OUT);
+query.registerStoredProcedureParameter("p_max_sal", BigDecimal.class, ParameterMode.OUT);
+query.registerStoredProcedureParameter("p_avg_sal", BigDecimal.class, ParameterMode.OUT);
+query.setParameter("p_dept_id", deptId);
+query.execute();
+BigDecimal min = (BigDecimal) query.getOutputParameterValue("p_min_sal");
 ```
 
-The filter accepts a parameter so you can toggle between seeing active (`false`) or deleted (`true`) rows — useful for admin interfaces.
+<a id="5-20"></a>
+### <span style="color:hsl(347,80%,58%)">5.20 JDBC with JdbcTemplate</span>
 
-#### <span style="color:hsl(185,80%,58%)">@SQLRestriction (StockItemEntity) — always-on</span>
+Reports, bulk loads and hand-tuned queries gain little from entities. [`JdbcTemplate`][JdbcTemplate] lets you write the SQL and takes care of the rest: connection, statement, exceptions and closing everything. It takes part in the same transactions as JPA.
+
+#### <span style="color:hsl(124,80%,58%)">Reading: three callbacks</span>
+
+You tell it what to do with the rows by passing one of three callbacks:
+
+| Callback | You handle | You get | Use it for |
+|---|---|---|---|
+| [`RowMapper`][RowMapper] | one row at a time | a `List` | almost everything |
+| [`ResultSetExtractor`][ResultSetExtractor] | the whole result | one object of your choice | grouping rows, such as a map of department to employees |
+| [`RowCallbackHandler`][RowCallbackHandler] | one row at a time | nothing | writing rows to a file without collecting them |
 
 ```java
-@Entity
-@SQLDelete(sql = "UPDATE stock_item SET deleted = true WHERE id = ?")
-@SQLRestriction("deleted = false")   // appended to every SQL query automatically
-public class StockItemEntity { ... }
+RowMapper<EmployeeRow> mapper = (rs, rowNum) -> new EmployeeRow(
+        rs.getInt("emp_id"),
+        rs.getString("first_name"),
+        rs.getString("last_name"),
+        rs.getBigDecimal("salary"));           // money: never getDouble
+List<EmployeeRow> employees =
+        jdbcTemplate.query("SELECT emp_id, first_name, last_name, salary FROM employees", mapper);
 ```
 
-[`@SQLRestriction`][SQLRestriction] (Hibernate 6.3+, replaces the deprecated `@Where`) appends the SQL condition to **every** query on this entity — no session configuration required. Deleted rows are always invisible.
-
-To see deleted rows you would need raw JDBC or a native query — there is no session toggle.
-
-#### <span style="color:hsl(322,80%,58%)">When to use which</span>
-
-|                        | [`@Filter`][Filter] (ProductEntity)                                    | [`@SQLRestriction`][SQLRestriction] (StockItemEntity) |
-|------------------------|------------------------------------------------------------------------|-------------------------------------------------------|
-| Activation             | Manual — `session.enableFilter()`                                      | Automatic — always active                             |
-| Runtime toggle         | Yes                                                                    | No                                                    |
-| Can query deleted rows | Yes (enable with `isDeleted=true`)                                     | No                                                    |
-| Boilerplate            | More ([`@FilterDef`][FilterDef] + [`@ParamDef`][ParamDef] + `@Filter`) | Minimal                                               |
-| Best for               | Admin views that need both states                                      | Simple apps where deleted = gone                      |
-
-**[`@SQLDelete`][SQLDelete] on both** — this annotation intercepts `repository.deleteById(id)` and replaces the SQL DELETE with an UPDATE. Without it, the row would be physically removed.
-
-**Files:** `ProductEntity.java`, `StockItemEntity.java`, `ProductService.java` (lines 32–60)
-
----
-
-### <span style="color:hsl(100,80%,58%)">5.27 @Convert / AttributeConverter</span>
-
-[`@Convert`][Convert] lets you control how a Java type is mapped to a database column. The most common use is converting enums to stable string values instead of fragile ordinals.
-
-#### <span style="color:hsl(237,80%,58%)">The problem with default enum mapping</span>
-
-By default, JPA maps an enum using its ordinal (0, 1, 2…):
 ```java
-@Enumerated(EnumType.ORDINAL)  // default — stores 0, 1, 2
-private Priority priority;
-```
-
-If you ever reorder the enum constants, existing rows silently hold the wrong value. [`EnumType.STRING`][EnumType] is safer but stores the exact constant name — if you rename `LOW` to `LO`, existing DB rows break.
-
-#### <span style="color:hsl(15,80%,58%)">AttributeConverter — full control over the DB representation</span>
-
-```java
-// Priority.java — each constant owns its DB value
-public enum Priority {
-    LOW("low"), NORMAL("normal"), HIGH("high");
-
-    private final String dbValue;
-
-    Priority(String dbValue) { this.dbValue = dbValue; }
-
-    public static Priority fromDbValue(String dbValue) {
-        for (Priority p : values()) {
-            if (p.dbValue.equalsIgnoreCase(dbValue)) return p;
-        }
-        throw new IllegalArgumentException("Unknown: " + dbValue);
+ResultSetExtractor<Map<String, List<String>>> extractor = rs -> {
+    Map<String, List<String>> result = new LinkedHashMap<>();
+    while (rs.next()) {
+        result.computeIfAbsent(rs.getString("dept_name"), k -> new ArrayList<>())
+              .add(rs.getString("full_name"));
     }
-}
-
-// PriorityConverter.java
-@Converter(autoApply = true)   // applies to ALL Priority fields without explicit @Convert
-public class PriorityConverter implements AttributeConverter<Priority, String> {
-
-    @Override
-    public String convertToDatabaseColumn(Priority attribute) {
-        return attribute == null ? null : attribute.getDbValue();  // Priority.HIGH → "high"
-    }
-
-    @Override
-    public Priority convertToEntityAttribute(String dbData) {
-        return dbData == null ? null : Priority.fromDbValue(dbData);  // "high" → Priority.HIGH
-    }
-}
+    return result;                             // {Engineering=[Alice Murphy, …], HR=[…], …}
+};
 ```
 
-Because `autoApply = true`, no explicit [`@Convert`][Convert] annotation is needed on entity fields:
-```java
-// ProductEntity.java — converter applied automatically
-@Column(nullable = false)
-private Priority priority = Priority.NORMAL;   // stored as "low"/"normal"/"high"
-```
-
-If `autoApply` were `false`, you would write:
-```java
-@Convert(converter = PriorityConverter.class)
-private Priority priority;
-```
-
-**DB column contents:**
-```
-product table — priority column
-"low"     → Priority.LOW
-"normal"  → Priority.NORMAL
-"high"    → Priority.HIGH
-```
-
-The converter is registered automatically by Spring; Hibernate calls `convertToDatabaseColumn` on every save and `convertToEntityAttribute` on every read.
-
-**Files:** `Priority.java`, `PriorityConverter.java`, `ProductEntity.java` (line 68), `V10__additional_columns.sql`
-
----
-
-### <span style="color:hsl(152,80%,58%)">5.28 @Formula — Computed Columns</span>
-
-[`@Formula`][Formula] is a Hibernate-specific annotation that maps a Java field to a SQL subquery (or expression) instead of a real DB column. The value is computed each time the entity is loaded — it has no DB column and is read-only.
+`RowCallbackHandler` is often recommended for huge results, because it doesn't build a list. **On PostgreSQL that alone saves nothing.** The driver first reads the complete result into memory and only then hands out the first row. It reads in portions if you set a fetch size *and* are in a transaction. With 10,000 rows, the server had produced all of them before the first was handled, and only 50 with both settings:
 
 ```java
-// DepartmentEntity.java
-@Formula("(SELECT COUNT(*) FROM employees e WHERE e.dept_id = dept_id)")
-private Integer employeeCount;
+@Transactional(readOnly = true)
+public int printHighEarners(BigDecimal minSalary) {
+    ...
+    jdbcTemplate.query(connection -> {
+        PreparedStatement ps = connection.prepareStatement(sql);
+        ps.setFetchSize(50);
+        ps.setBigDecimal(1, minSalary);
+        return ps;
+    }, handler);
 ```
 
-Generated SQL (Hibernate appends the subquery into the SELECT list):
-```sql
-SELECT
-    d.dept_id,
-    d.dept_name,
-    (SELECT COUNT(*) FROM employees e WHERE e.dept_id = dept_id) AS employeeCount
-FROM departments d
-WHERE d.dept_id = ?
-```
+#### <span style="color:hsl(262,80%,58%)">Named parameters</span>
 
-**Key rules:**
-
-<ul>
-
-- The parentheses `(…)` are **required** — Hibernate inlines the expression literally.
-- Column names inside `@Formula` are **SQL column names** (`dept_id`), not Java field names (`deptId`).
-- No setter, no [`@Column`][Column], no DB migration needed.
-- Cannot be used in JPQL `WHERE` clauses (it's not a real column). Use a native query if you need to filter on the value.
-- For expensive subqueries on large tables, consider materialized views or a real column updated by a trigger instead.
-
-</ul>
-
-**Use cases:**
-
-<ul>
-
-- Computed aggregates (count of children, sum of line items)
-- Derived fields (full name = first_name || ' ' || last_name)
-- Lightweight denormalization without schema changes
-
-</ul>
-
-**Files:** `DepartmentEntity.java` (line 45)
-
----
-
-### <span style="color:hsl(290,80%,58%)">5.29 @BatchSize and @Fetch(FetchMode.SUBSELECT) — N+1 Alternatives</span>
-
-Section 5.6 introduced the N+1 problem and `JOIN FETCH` as the primary fix. [`@BatchSize`][BatchSize] and [`@Fetch(SUBSELECT)`][Fetch] are two Hibernate-specific alternatives that work on the collection level without rewriting queries.
-
-#### <span style="color:hsl(67,80%,50%)">The N+1 problem — recap</span>
+With several `?` in a statement it is easy to mix up their order. [`NamedParameterJdbcTemplate`][NamedParameterJdbcTemplate] uses names instead:
 
 ```java
-List<DepartmentEntity> depts = departmentRepository.findAll();   // 1 query
-for (DepartmentEntity d : depts) {
-    d.getEmployees().size();   // LAZY → triggers 1 query per department
-}
-// Total: 1 + N queries (N = number of departments)
+String sql = """
+        SELECT emp_id, first_name, last_name, salary
+        FROM employees
+        WHERE dept_id = :deptId AND salary > :minSalary
+        """;
+Map<String, Object> params = Map.of("deptId", deptId, "minSalary", minSalary);
+return namedJdbc.query(sql, params, mapper);
 ```
 
-#### <span style="color:hsl(205,80%,58%)">@BatchSize — batches lazy loads into IN clauses</span>
+Both ways send the values separately from the SQL, so they are safe from SQL injection. Never build a statement by joining strings with user input.
+
+#### <span style="color:hsl(39,80%,58%)">Writing many rows</span>
+
+One `update()` per row means one trip to the database per row. `batchUpdate` sends many at once:
 
 ```java
-// DepartmentEntity.java
-@OneToMany(mappedBy = "department", fetch = FetchType.LAZY)
-@BatchSize(size = 20)
-private List<EmployeeEntity> employees = new ArrayList<>();
-```
-
-When you access `employees` on the first `DepartmentEntity`, Hibernate does not issue just one query. It gathers up to 20 uninitialized department IDs and fetches them all in a single `IN` clause:
-
-```sql
--- Without @BatchSize: 4 queries (one per department)
-SELECT * FROM employees WHERE dept_id = 1
-SELECT * FROM employees WHERE dept_id = 2
-SELECT * FROM employees WHERE dept_id = 3
-SELECT * FROM employees WHERE dept_id = 4
-
--- With @BatchSize(size=20): 1 query
-SELECT * FROM employees WHERE dept_id IN (1, 2, 3, 4)
-```
-
-With 100 departments and [`@BatchSize(size=20)`][BatchSize], you get `ceil(100/20) = 5` queries instead of 100.
-
-#### <span style="color:hsl(342,80%,58%)">@Fetch(FetchMode.SUBSELECT) — one subquery for all</span>
-
-```java
-@OneToMany(mappedBy = "department", fetch = FetchType.LAZY)
-@Fetch(FetchMode.SUBSELECT)
-private List<EmployeeEntity> employees = new ArrayList<>();
-```
-
-Hibernate loads all child collections for all parent entities in a single query using a subquery:
-
-```sql
-SELECT * FROM employees
-WHERE dept_id IN (SELECT dept_id FROM departments WHERE <original parent query>)
-```
-
-All employees for all departments are loaded in one round-trip, regardless of how many departments there are.
-
-#### <span style="color:hsl(120,80%,58%)">Comparison</span>
-
-| Strategy                           | Extra queries | Memory                  | Notes                           |
-|------------------------------------|---------------|-------------------------|---------------------------------|
-| No mitigation (LAZY)               | N             | Low until access        | Classic N+1                     |
-| `JOIN FETCH`                       | 0             | Higher (Cartesian join) | Best for small collections      |
-| [`@BatchSize(size=20)`][BatchSize] | ceil(N/20)    | Moderate                | Best general-purpose mitigation |
-| [`@Fetch(SUBSELECT)`][Fetch]       | 1             | Higher (all at once)    | Best for small parent sets      |
-| [`@EntityGraph`][EntityGraph]      | 0             | Higher (join)           | Works with derived method names |
-
-`@BatchSize` and `@Fetch(SUBSELECT)` cannot be combined on the same collection — choose one.
-
-**Files:** `DepartmentEntity.java` (lines 60–64)
-
----
-
-### <span style="color:hsl(257,80%,58%)">5.30 Jackson Serialization — @JsonManagedReference / @JsonBackReference / @JsonIgnoreProperties</span>
-
-Bidirectional JPA relationships cause infinite recursion when Jackson serializes them to JSON:  
-`Department → employees[] → employee.department → Department → employees[] → …`
-
-Spring provides three annotation approaches.
-
-#### <span style="color:hsl(35,80%,58%)">@JsonManagedReference / @JsonBackReference — for @OneToMany / @ManyToOne</span>
-
-The pair works like a directed reference: the "managed" side (the owner / parent) is serialized normally. The "back" side (the child) omits the field that points back up.
-
-```java
-// DepartmentEntity.java — "one" side
-@OneToMany(mappedBy = "department", ...)
-@JsonManagedReference("dept-employee")  // serialized: includes the employees list
-private List<EmployeeEntity> employees = new ArrayList<>();
-
-// EmployeeEntity.java — "many" side
-@ManyToOne(fetch = FetchType.LAZY)
-@JsonBackReference("dept-employee")     // NOT serialized: excluded from JSON output
-private DepartmentEntity department;
-```
-
-**JSON output when serializing a Department:**
-```json
-{
-  "deptId": 1,
-  "deptName": "Engineering",
-  "employees": [
-    { "empId": 1, "firstName": "Alice" }   // no "department" field — cycle broken
-  ]
-}
-```
-
-The named label (`"dept-employee"`) links the pair. Multiple bidirectional relationships need distinct names.
-
-**Limitation:** the "back" side (Employee) can no longer be serialized with its parent — `department` is always omitted. This is fine for OneToMany/ManyToOne but problematic for ManyToMany where both sides are equally valid roots.
-
-#### <span style="color:hsl(172,80%,58%)">@JsonIgnoreProperties — for @ManyToMany</span>
-
-For ManyToMany, both sides need to be serializable independently. [`@JsonManagedReference`][JsonManagedReference] / [`@JsonBackReference`][JsonBackReference] cannot express this because they designate one side as always-primary.
-
-[`@JsonIgnoreProperties`][JsonIgnoreProperties] instructs Jackson to skip the named property **of the target type** when it encounters it during serialization — preventing the loop without permanently suppressing either side.
-
-```java
-// StudentEntity.java
-@ManyToMany
-@JoinTable(...)
-@JsonIgnoreProperties("students")   // when serializing a Course inside this list, skip "students"
-private List<CourseEntity> courses;
-
-// CourseEntity.java
-@ManyToMany(mappedBy = "courses")
-@JsonIgnoreProperties("courses")    // when serializing a Student inside this list, skip "courses"
-private List<StudentEntity> students;
-```
-
-**JSON output when serializing a Student:**
-```json
-{
-  "id": 1,
-  "name": "Alice",
-  "courses": [
-    { "id": 1, "title": "Math" }    // no "students" array — cycle broken
-  ]
-}
-```
-
-**JSON output when serializing a Course independently:**
-```json
-{
-  "id": 1,
-  "title": "Math",
-  "students": [
-    { "id": 1, "name": "Alice" }    // no "courses" array — cycle broken
-  ]
-}
-```
-
-#### <span style="color:hsl(310,80%,58%)">Summary</span>
-
-| Annotation                                      | Relationship              | Mechanism                               |
-|-------------------------------------------------|---------------------------|-----------------------------------------|
-| [`@JsonManagedReference`][JsonManagedReference] | OneToMany / parent side   | Always serialized with child list       |
-| [`@JsonBackReference`][JsonBackReference]       | ManyToOne / child side    | Always excluded from JSON               |
-| [`@JsonIgnoreProperties`][JsonIgnoreProperties] | Either side of ManyToMany | Skips named property on the nested type |
-
-**Files:** `DepartmentEntity.java` (line 63), `EmployeeEntity.java` (line 81), `CustomerEntity.java`, `OrderEntity.java`, `StudentEntity.java`, `CourseEntity.java`
-
----
-
-### <span style="color:hsl(87,80%,58%)">5.31 JdbcTemplate.batchUpdate()</span>
-
-Spring's [`JdbcTemplate.batchUpdate()`][JdbcTemplate] sends multiple SQL statements to the database in a single round-trip, avoiding the per-row overhead of calling `jdbcTemplate.update()` in a loop.
-
-#### <span style="color:hsl(225,80%,58%)">Simple batch INSERT (typed collection + setter)</span>
-
-```java
-// Returns int[][] — outer array: one entry per chunk; inner: rows affected per statement
 @Transactional
 public int[][] batchInsertEmployees(List<NewEmployee> employees) {
     String sql = "INSERT INTO employees (first_name, last_name, salary, dept_id) VALUES (?, ?, ?, ?)";
-
-    return jdbcTemplate.batchUpdate(sql, employees, 50,       // chunk size = 50
+    return jdbcTemplate.batchUpdate(sql, employees, 50,        // 50 rows per batch
         (ps, emp) -> {
             ps.setString(1, emp.firstName());
             ps.setString(2, emp.lastName());
-            ps.setDouble(3, emp.salary());
+            ps.setBigDecimal(3, emp.salary());
             ps.setInt(4, emp.deptId());
         });
 }
 ```
 
-The `(sql, collection, batchSize, setter)` overload automatically splits the list into chunks of `batchSize` and sends each chunk as one batch. The return type is `int[][]` — outer array has one element per chunk; inner array has one affected-row count per statement in that chunk.
+10,000 rows take 200 batches of 50 instead of 10,000 single statements. The result contains the number of affected rows, one array per batch.
 
-#### <span style="color:hsl(2,80%,58%)">Batch UPDATE via NamedParameterJdbcTemplate</span>
-
-```java
-@Transactional
-public int[] batchUpdateSalaries(Map<Integer, Double> empIdToNewSalary) {
-    String sql = "UPDATE employees SET salary = :salary WHERE emp_id = :empId";
-
-    SqlParameterSource[] batch = empIdToNewSalary.entrySet().stream()
-        .map(entry -> new MapSqlParameterSource()
-            .addValue("empId", entry.getKey())
-            .addValue("salary", entry.getValue()))
-        .toArray(SqlParameterSource[]::new);
-
-    return namedJdbc.batchUpdate(sql, batch);   // returns int[] — one count per statement
-}
-```
-
-Named parameters (`:salary`, `:empId`) are more readable than positional `?` for multi-parameter updates.
-
-#### <span style="color:hsl(140,80%,58%)">Batch UPDATE from JavaBeans via SqlParameterSourceUtils</span>
+With named parameters, you pass one set of values per row. [`SqlParameterSourceUtils`][SqlParameterSourceUtils] creates them from a list of beans or records. This version has no batch size and sends everything in one batch, so split a very long list yourself:
 
 ```java
-@Transactional
-public int[] batchUpdateFromBeans(List<EmployeeRow> rows) {
-    String sql = "UPDATE employees SET salary = :salary WHERE emp_id = :id";
-    // createBatch introspects JavaBean properties and maps them to :name placeholders
-    SqlParameterSource[] batch = SqlParameterSourceUtils.createBatch(rows);
-    return namedJdbc.batchUpdate(sql, batch);
-}
+String sql = "UPDATE employees SET salary = :salary, version = version + 1 WHERE emp_id = :id";
+SqlParameterSource[] batch = SqlParameterSourceUtils.createBatch(rows);   // record components id, salary, …
+return namedJdbc.batchUpdate(sql, batch);
 ```
 
-[`SqlParameterSourceUtils.createBatch(list)`][SqlParameterSourceUtils] inspects the bean's getters (or record accessors) and maps them to named parameters automatically — no manual [`MapSqlParameterSource`][MapSqlParameterSource] building.
+Put `@Transactional` on such a method. Without it, a failure in the middle leaves some rows written and others not.
 
-**Return types:**
+**Code:** [`JdbcDemoService`](src/main/java/com/learning/database/jdbc/service/JdbcDemoService.java)
 
-<ul>
+<a id="5-21"></a>
+### <span style="color:hsl(177,80%,58%)">5.21 The connection pool</span>
 
-- `jdbcTemplate.batchUpdate(sql, list, chunkSize, setter)` → `int[][]`
-- `namedJdbc.batchUpdate(sql, SqlParameterSource[])` → `int[]`
+Opening a connection to PostgreSQL is slow compared to a simple query: there is a network handshake, a login, and the server starts a new process for it. A **pool** opens a few connections once and lends them out. Spring Boot uses **HikariCP** for that.
 
-</ul>
+```mermaid
+sequenceDiagram
+    participant R as Request thread
+    participant P as HikariCP
+    participant DB as PostgreSQL
 
-**When to use batch vs loop:**
-
-|                                            | Loop (`update()` per row)    | `batchUpdate()`       |
-|--------------------------------------------|------------------------------|-----------------------|
-| Round-trips                                | N                            | ceil(N / chunkSize)   |
-| 10,000 rows                                | 10,000 DB calls              | 200 calls at chunk=50 |
-| [`@Transactional`][Transactional] required | Yes (or auto-commit per row) | Yes                   |
-| JPA dirty checking                         | N/A                          | N/A                   |
-
-Also configure Hibernate batch settings in `application.yml` for `saveAll()` / `persist()` batching:
-```yaml
-spring.jpa.properties.hibernate:
-  jdbc.batch_size: 50
-  order_inserts: true    # group INSERT statements by entity type before sending
-  order_updates: true
+    R->>P: getConnection()
+    alt a connection is idle
+        P-->>R: lend it
+    else fewer than 10 are open
+        P->>DB: connect and log in
+        P-->>R: lend the new one
+    else all 10 are in use
+        Note over R,P: wait up to 20 s, then exception
+    end
+    R->>DB: run the transaction
+    R->>P: close()
+    Note over P: the connection stays open<br/>for the next request
 ```
 
-**Files:** `JdbcDemoService.java` (lines 117–189)
+`close()` on a pooled connection only gives it back. The settings from `application.yml`:
+
+| `spring.datasource.hikari.*` | Here | Meaning |
+|---|---|---|
+| `maximum-pool-size` | 10 | never more connections than this |
+| `minimum-idle` | 2 | keep at least 2 ready |
+| `idle-timeout` | 30 s | close an unused connection after this time, down to the minimum |
+| `max-lifetime` | 30 min | replace a connection at this age, but never while it is in use |
+| `connection-timeout` | 20 s | how long a request waits for a connection before it fails |
+| `leak-detection-threshold` | 5 s | log a warning if a connection is not returned within this time |
+
+The last one finds **leaks**. A connection that is never closed is lost to the pool. After 10 of them, every request waits 20 seconds and fails. The warning contains the stack trace of the code that borrowed the connection. `JdbcTemplate` and JPA return theirs by themselves, so in practice the cause is hand-written JDBC, or not a leak at all but a transaction that takes too long.
+
+**How big should it be?** Smaller than most people expect, because the database can only work on a few queries at the same time. A common starting point is
+
+```
+connections = (CPU cores of the database server × 2) + number of disks
+```
+
+For 4 cores and 1 disk that is 9. Measure from there. The database serves *all* instances of an application, so divide the number between them.
+
 ---
 
 <a id="6-database-schema-overview"></a>
-## <span style="color:hsl(277,80%,58%)">6. 🗄️ <a name="h-06-database-schema-overview"><img src="images/icons/heading/README/06-database-schema-overview.svg" height="36" align="middle" alt="Database Schema Overview"></a></span>
+## <span style="color:hsl(314,80%,58%)">6. 🗄️ <a name="h-06-database-schema-overview"><img src="images/icons/heading/README/06-database-schema-overview.svg" height="36" align="middle" alt="Database Schema Overview"></a></span>
 
-The tables below fall into two families: the **interview-question schema** (`departments`, `employees`, `emp_test`, `scores`, `deliveries` — flat, denormalized, built purely to host the SQL problems in §4) and the **JPA-concept schema** (everything from `V6` onward — deliberately shaped to exercise a specific mapping feature per table group). Grouped by Flyway migration and by the JPA concept each group demonstrates:
+This is what the [migrations](#3-flyway-migrations) create, grouped by what each table is for.
 
-#### <span style="color:hsl(55,80%,50%)">Interview-question schema (V1–V5)</span>
+#### <span style="color:hsl(92,80%,58%)">Tables for the interview problems (V1–V5)</span>
 
 ```mermaid
 erDiagram
+    DEPARTMENTS |o--o{ EMPLOYEES : "dept_id"
     DEPARTMENTS {
         int dept_id PK
         varchar dept_name
@@ -2565,14 +1655,14 @@ erDiagram
         varchar last_name
         varchar email
         numeric salary
-        varchar col_a "swap demo - Q7"
-        varchar col_b "swap demo - Q7"
+        varchar col_a "Q7"
+        varchar col_b "Q7"
         int dept_id FK
-        bigint version "optimistic lock - V14"
+        bigint version "V14, optimistic lock"
     }
     EMP_TEST {
         varchar emp_name
-        numeric salary "indexed DESC - Q5"
+        numeric salary "indexed, Q5"
     }
     SCORES {
         int id PK
@@ -2586,26 +1676,30 @@ erDiagram
         numeric amount
         int rating
     }
-    DEPARTMENTS ||--o{ EMPLOYEES : "dept_id"
 ```
 
-`emp_test`, `scores`, and `deliveries` are intentionally standalone (no FKs) — each exists purely to seed one interview problem (ranking ties for Q3–Q4, pivoting for Q6, `HAVING` with multiple aggregate conditions for Q10) with hand-crafted data.
+`emp_test`, `scores` and `deliveries` each hold the data for one kind of problem and refer to nothing. `departments` and `employees` are also mapped as entities and appear in most of section 5.
 
-#### <span style="color:hsl(192,80%,58%)">JPA relationship schema (V6)</span>
+#### <span style="color:hsl(229,80%,58%)">Tables for the relationships (V6, V8)</span>
 
 ```mermaid
 erDiagram
+    JPA_USER     |o--o| JPA_ADDRESS        : "address_id (1:1)"
+    JPA_CUSTOMER |o--o{ JPA_ORDER          : "customer_id (1:N)"
+    JPA_ORDER    ||--o{ JPA_ORDER_ITEM     : "order_id"
+    JPA_STUDENT  ||--o{ JPA_STUDENT_COURSE : "student_id (N:M)"
+    JPA_COURSE   ||--o{ JPA_STUDENT_COURSE : "course_id (N:M)"
+    JPA_USER {
+        bigint id PK
+        varchar name
+        varchar email
+        bigint address_id FK "unique"
+    }
     JPA_ADDRESS {
         bigint id PK
         varchar street
         varchar city
         varchar zip
-    }
-    JPA_USER {
-        bigint id PK
-        varchar name
-        varchar email
-        bigint address_id FK "UNIQUE"
     }
     JPA_CUSTOMER {
         bigint id PK
@@ -2618,101 +1712,43 @@ erDiagram
         numeric amount
         bigint customer_id FK
     }
+    JPA_ORDER_ITEM {
+        bigint order_id PK, FK
+        varchar product_code PK
+        int quantity
+        numeric price
+    }
     JPA_STUDENT {
         bigint id PK
         varchar name
         varchar email
+    }
+    JPA_STUDENT_COURSE {
+        bigint student_id PK, FK
+        bigint course_id PK, FK
     }
     JPA_COURSE {
         bigint id PK
         varchar title
         varchar description
     }
-    JPA_STUDENT_COURSE {
-        bigint student_id FK
-        bigint course_id FK
-    }
-
-    JPA_USER     ||--||     JPA_ADDRESS       : "address_id (1:1)"
-    JPA_CUSTOMER ||--o{     JPA_ORDER          : "customer_id (1:N)"
-    JPA_STUDENT  ||--o{     JPA_STUDENT_COURSE : "student_id (N:M)"
-    JPA_COURSE   ||--o{     JPA_STUDENT_COURSE : "course_id (N:M)"
 ```
 
-#### <span style="color:hsl(330,80%,58%)">JPA inheritance schema (V7) — all four strategies side by side</span>
+#### <span style="color:hsl(7,80%,58%)">Tables for the inheritance strategies (V7)</span>
+
+[Section 5.5](#5-5) lists their columns next to the mapping. Only `JOINED` connects its tables with foreign keys: `credit_card_payment.id` and `bank_transfer_payment.id` both refer to `payment.id`.
+
+#### <span style="color:hsl(144,80%,58%)">Tables for soft delete, auditing and converters (V8–V11)</span>
 
 ```mermaid
 erDiagram
-    VEHICLE {
-        bigint id PK
-        varchar dtype "SINGLE_TABLE discriminator"
-        varchar brand
-        varchar model
-        int num_doors "NULL for Motorcycle"
-        int engine_capacity_cc "NULL for Car"
-    }
-    PAYMENT {
-        bigint id PK
-        numeric amount
-        date payment_date
-        varchar dtype "JOINED base"
-    }
-    CREDIT_CARD_PAYMENT {
-        bigint id PK "FK to payment.id"
-        varchar card_number
-        varchar card_holder
-    }
-    BANK_TRANSFER_PAYMENT {
-        bigint id PK "FK to payment.id"
-        varchar bank_name
-        varchar account_number
-    }
-    COMPUTER {
-        bigint id PK
-        varchar brand
-        varchar name
-        varchar os
-    }
-    MOBILE_PHONE {
-        bigint id PK
-        varchar brand
-        varchar name
-        varchar color
-    }
-    DOG {
-        bigint id PK "shared animal_seq - TABLE_PER_CLASS"
-        varchar name
-        varchar breed
-    }
-    CAT {
-        bigint id PK "shared animal_seq - TABLE_PER_CLASS"
-        varchar name
-        varchar color
-    }
-
-    PAYMENT ||--o| CREDIT_CARD_PAYMENT : "id"
-    PAYMENT ||--o| BANK_TRANSFER_PAYMENT : "id"
-```
-
-`computer`/`mobile_phone` and `dog`/`cat` are deliberately disconnected in this diagram — that disconnection *is* the point (§5.9): [`@MappedSuperclass`][MappedSuperclass] and `TABLE_PER_CLASS` both produce independent tables with no shared parent row to draw a relationship to.
-
-#### <span style="color:hsl(107,80%,58%)">Other JPA-concept tables (V8–V11)</span>
-
-```mermaid
-erDiagram
-    JPA_ORDER_ITEM {
-        bigint order_id PK "composite key part 1"
-        varchar product_code PK "composite key part 2"
-        int quantity
-        numeric price
-    }
     PRODUCT {
         bigint id PK
-        varchar name "UNIQUE - upsert target, V11"
+        varchar name "unique, for the upsert"
         numeric price
         varchar category
-        varchar priority "low/normal/high - via AttributeConverter"
-        boolean deleted "true = soft-deleted"
+        varchar priority "low, normal, high"
+        boolean deleted "@Filter"
         varchar created_by
         timestamp created_date
         varchar last_modified_by
@@ -2723,216 +1759,195 @@ erDiagram
         bigint id PK
         varchar name
         int stock
-        boolean deleted "always hidden via @SQLRestriction"
+        boolean deleted "@SQLRestriction"
     }
     NOTE {
         bigint id PK
         varchar title
         text content
-        boolean deleted "managed by @SoftDelete, not mapped"
+        boolean deleted "@SoftDelete"
     }
 ```
-
-`jpa_order_item`'s primary key is the *pair* `(order_id, product_code)` — there is no surrogate `id` column, which is exactly what forces the [`@EmbeddedId`][EmbeddedId] mapping in §5.13. `product` and `stock_item` look almost identical (both soft-deletable) but demonstrate the two different soft-delete mechanisms compared in §5.26; `note` (V11) is the third style, Hibernate's [`@SoftDelete`][SoftDelete].
 
 ---
 
 <a id="7-connect-to-the-database"></a>
-## <span style="color:hsl(245,80%,58%)">7. 🗄️ <a name="h-07-connect-to-the-database"><img src="images/icons/heading/README/07-connect-to-the-database.svg" height="36" align="middle" alt="Connect to the Database"></a></span>
+## <span style="color:hsl(282,80%,58%)">7. 🗄️ <a name="h-07-connect-to-the-database"><img src="images/icons/heading/README/07-connect-to-the-database.svg" height="36" align="middle" alt="Connect to the Database"></a></span>
+
+| Property | Value |
+|---|---|
+| Host | `localhost` |
+| Port | `5433` on your machine (5432 inside the container) |
+| Database | `learningdb` |
+| User / password | `postgres` / `postgres` |
+| JDBC URL | `jdbc:postgresql://localhost:5433/learningdb` |
+
+Any client works, such as DBeaver or DataGrip. On the command line, from the repository root:
 
 ```bash
-# psql CLI (the container publishes PostgreSQL on host port 5433)
+# with a local psql
 psql -h localhost -p 5433 -U postgres -d learningdb
 
-# …or without a local psql
+# or with the one inside the container
 docker exec -it learning-db-postgres psql -U postgres -d learningdb
-
-# Verify all tables exist
-\dt
-
-# Run the interview queries file
-\i /path/to/interview-queries.sql
 ```
 
-Or use a GUI client (DBeaver, DataGrip, TablePlus):
+In `psql`, `\dt` lists the tables. This runs all interview queries at once:
 
-```
-Host:     localhost
-Port:     5433
-Database: learningdb
-User:     postgres
-Password: postgres
+```bash
+docker exec -i learning-db-postgres psql -U postgres -d learningdb < interview-queries.sql
 ```
 
 ---
 
 <a id="8-rest-api-endpoints"></a>
-## <span style="color:hsl(22,80%,58%)">8. 🌐 <a name="h-08-rest-api-endpoints"><img src="images/icons/heading/README/08-rest-api-endpoints.svg" height="36" align="middle" alt="REST API Endpoints"></a></span>
+## <span style="color:hsl(59,80%,50%)">8. 🌐 <a name="h-08-rest-api-endpoints"><img src="images/icons/heading/README/08-rest-api-endpoints.svg" height="36" align="middle" alt="REST API Endpoints"></a></span>
 
-Every JPA/JDBC feature in §5 is exposed as a REST endpoint so it can be exercised with `curl` while watching the SQL log (`show-sql=true`). One controller per feature package (`employee/controller`, `product/controller`, …).
+The endpoints exist to make each feature visible: call one with `curl` and read the SQL in the application log. `insomnia-collection.json` contains them ready to send.
 
-### <span style="color:hsl(160,80%,58%)">`/api/employees` — queries, projections, paging, locking, procedures</span>
+Requests that can't succeed are answered by [`ApiExceptionHandler`](src/main/java/com/learning/database/ApiExceptionHandler.java): `400` for a bad argument, `404` for an id that a locking or relationship endpoint can't find, `409` for a violated constraint or an outdated version.
+
+### <span style="color:hsl(197,80%,58%)">`/api/employees`: queries, projections, paging, locking, procedures</span>
 
 | Endpoint | Demonstrates |
 |---|---|
-| `GET /api/employees?page=&size=` | [`Page`][Page] (data + COUNT query) with ad-hoc [`@EntityGraph`][EntityGraph] |
-| `GET /api/employees/by-dept/{deptId}` | derived query on nested property (`findByDepartment_DeptId`) |
+| `GET /api/employees?page=&size=` | [`Page`][Page] (data + `COUNT` query) with `@EntityGraph` ([5.9](#5-9), [5.13](#5-13)) |
+| `GET /api/employees/by-dept/{deptId}` | derived query on a nested property (`findByDepartment_DeptId`) |
 | `GET /api/employees/top-earner`, `/top5?minSalary=` | `findFirstByOrderBy…`, `findTop5By…` |
-| `GET /api/employees/salary-range?min=&max=` | JPQL [`@Query`][Query] with named params |
-| `GET /api/employees/by-dept/{id}/with-department` | `JOIN FETCH` (no N+1) |
-| `GET /api/employees/search?name=` | `@EntityGraph("Employee.withDepartment")` on a derived query |
+| `GET /api/employees/salary-range?min=&max=` | JPQL [`@Query`][Query] with named parameters |
+| `GET /api/employees/by-dept/{deptId}/with-department` | `JOIN FETCH` ([5.9](#5-9)) |
+| `GET /api/employees/search?name=` | named `@EntityGraph` on a derived query ([5.9](#5-9)) |
 | `GET /api/employees/by-last-name/{lastName}` | native SQL query |
-| `GET /api/employees/projections/names` | interface projection + SpEL `fullName` |
-| `GET /api/employees/projections/summaries` | DTO projection (JPQL constructor expression) |
-| `GET /api/employees/projections/tuples` | [`Tuple`][Tuple] projection |
-| `GET /api/employees/slice?firstName=&page=&size=` | [`Slice`][Slice] (no COUNT query) |
-| `GET /api/employees/scroll[?lastSalary=&lastEmpId=]` | keyset/cursor scrolling ([`Window`][Window] + [`ScrollPosition`][ScrollPosition]) |
-| `GET /api/employees/qbe?firstName=` | Query By Example ([`Example`][Example] + [`ExampleMatcher`][ExampleMatcher]) |
-| `PUT /api/employees/raise?deptId=&percentage=` | [`@Modifying`][Modifying] bulk UPDATE |
-| `PUT /api/employees/{id}/email?email=` | `@Modifying` single-column UPDATE |
-| `DELETE /api/employees/{id}/hard` | native hard DELETE |
-| `PUT /api/employees/{id}/salary-locked?salary=` | [`@Lock(PESSIMISTIC_WRITE)`][Lock] — `SELECT … FOR NO KEY UPDATE` |
-| `GET /api/employees/{id}/shared-lock` | `@Lock(PESSIMISTIC_READ)` — `SELECT … FOR SHARE` |
-| `GET /api/employees/by-email?email=` | `@Lock(OPTIMISTIC)` |
-| `GET /api/employees/procedures/total-count` | [`@Procedure`][Procedure] + [`@NamedStoredProcedureQuery`][NamedStoredProcedureQuery] (function-call hint) |
-| `GET /api/employees/procedures/dept-stats/{deptId}` | [`StoredProcedureQuery`][StoredProcedureQuery] — IN + 3 OUT params (V13 procedure) |
-| `GET /api/employees/window-functions` | native ROW_NUMBER / RANK / DENSE_RANK / NTILE / LAG / LEAD |
+| `GET /api/employees/projections/names`, `/summaries`, `/tuples` | interface, record and tuple [projections](#5-10) |
+| `GET /api/employees/slice?firstName=&page=&size=` | [`Slice`][Slice], no `COUNT` query ([5.13](#5-13)) |
+| `GET /api/employees/scroll[?lastSalary=&lastEmpId=]` | keyset scrolling ([5.13](#5-13)) |
+| `GET /api/employees/qbe?firstName=` | [Query By Example](#5-12) |
+| `PUT /api/employees/raise?deptId=&percentage=` | bulk `UPDATE` ([5.16](#5-16)) |
+| `PUT /api/employees/{id}/email?email=` | the same for one row |
+| `DELETE /api/employees/{id}/hard` | native `DELETE` |
+| `PUT /api/employees/{id}/salary-locked?salary=` | `SELECT … FOR NO KEY UPDATE` ([5.18](#5-18)) |
+| `GET /api/employees/{id}/shared-lock` | `SELECT … FOR SHARE` ([5.18](#5-18)) |
+| `GET /api/employees/by-email?email=` | `@Lock(OPTIMISTIC)` ([5.18](#5-18)) |
+| `GET /api/employees/procedures/total-count` | a function called with `@Procedure` ([5.19](#5-19)) |
+| `GET /api/employees/procedures/dept-stats/{deptId}` | a procedure with 3 `OUT` parameters ([5.19](#5-19)) |
+| `GET /api/employees/window-functions` | `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `LAG`, `LEAD` in one native query |
 | `GET /api/employees/exists?email=` | `existsBy…` |
 
-### <span style="color:hsl(297,80%,58%)">`/api/products` — Specification, soft delete, upsert, auditing</span>
+### <span style="color:hsl(334,80%,58%)">`/api/products`: Specification, soft delete, upsert, auditing</span>
 
 | Endpoint | Demonstrates |
 |---|---|
-| `POST /api/products` | `save()` — response shows auditing fields + [`@Version`][Version] |
-| `GET /api/products/search?category=&minPrice=&maxPrice=&keyword=` | composed [`Specification`][Specification] (all params optional) |
-| `DELETE /api/products/{id}` | [`@SQLDelete`][SQLDelete] soft delete |
-| `GET /api/products/active` / `/deleted` | [`@Filter`][Filter] toggled per session |
-| `GET /api/products/page`, `/slice?category=`, `/scroll/offset[?offset=]`, `/scroll/keyset[?lastPrice=&lastId=]` | Page vs Slice vs offset/keyset [`Window`][Window] (pass back `nextCursor`) |
-| `GET /api/products/high-priority` | [`@Convert`][Convert] / [`AttributeConverter`][AttributeConverter] (enum ↔ VARCHAR) |
-| `PUT /api/products/price-adjust?category=&factor=` | [`@Modifying`][Modifying] bulk UPDATE |
-| `DELETE /api/products/category/{c}` / `…/purge` | bulk soft delete (JPQL) / native purge |
-| `POST /api/products/upsert?name=&price=&category=` | PostgreSQL `ON CONFLICT` upsert (run twice) |
+| `POST /api/products` | `save()`; the response shows the [audit fields](#5-14) and the version |
+| `GET /api/products/{id}`, `/exists?name=` | `findById` (also finds deleted products), `existsBy…` |
+| `GET /api/products/search?category=&minPrice=&maxPrice=&keyword=` | [`Specification`](#5-11), every parameter optional |
+| `DELETE /api/products/{id}` | [soft delete](#5-15) with `@SQLDelete` |
+| `GET /api/products/active`, `/deleted` | `@Filter`, switched on per session ([5.15](#5-15)) |
+| `GET /api/products/page`, `/slice?category=` | [`Page` and `Slice`](#5-13) |
+| `GET /api/products/scroll/offset[?offset=]`, `/scroll/keyset[?lastPrice=&lastId=]` | [`Window`](#5-13); send back the values from `nextCursor` |
+| `GET /api/products/high-priority` | enum [converter](#5-6) in a query |
+| `PUT /api/products/price-adjust?category=&factor=` | bulk `UPDATE` ([5.16](#5-16)) |
+| `DELETE /api/products/category/{category}`, `…/purge` | bulk soft delete, and really deleting the marked rows |
+| `POST /api/products/upsert?name=&price=&category=` | `ON CONFLICT` [upsert](#5-16); run it twice |
 
-### <span style="color:hsl(75,80%,58%)">`/api/soft-delete` — the always-on soft-delete styles</span>
-
-| Endpoint | Demonstrates |
-|---|---|
-| `GET\|POST\|DELETE /api/soft-delete/stock-items…` | [`@SQLDelete`][SQLDelete] + [`@SQLRestriction`][SQLRestriction] (Hibernate 6.3+) |
-| `PUT /api/soft-delete/stock-items/{id}/add-stock?qty=` | [`@Modifying`][Modifying] bulk UPDATE |
-| `GET\|POST\|DELETE /api/soft-delete/notes…` | [`@SoftDelete`][SoftDelete] (Hibernate 6.4+) — zero boilerplate |
-
-### <span style="color:hsl(212,80%,58%)">`/api/departments`, `/api/relationships` — associations</span>
+### <span style="color:hsl(112,80%,58%)">`/api/soft-delete`: the styles that always hide deleted rows</span>
 
 | Endpoint | Demonstrates |
 |---|---|
-| `GET /api/departments`, `/{deptId}` | bidirectional [`@OneToMany`][OneToMany] with `JOIN FETCH` |
-| `GET /api/relationships/users` | [`@OneToOne`][OneToOne] with `JOIN FETCH` |
-| `GET /api/relationships/customers/{id}` | `@OneToMany` + [`@JsonManagedReference`][JsonManagedReference]/[`@JsonBackReference`][JsonBackReference] |
-| `POST /api/relationships/customers` | [`CascadeType.ALL`][CascadeType] — one save persists customer + orders |
-| `DELETE /api/relationships/customers/{cid}/orders/{oid}` | `orphanRemoval` |
-| `GET /api/relationships/students/{id}`, `/courses/{id}` | [`@ManyToMany`][ManyToMany] both directions, [`@JsonIgnoreProperties`][JsonIgnoreProperties] |
-| `POST /api/relationships/students/{sid}/courses/{cid}` | join-table INSERT via owning side |
-| `GET /api/relationships/courses/enrollments` | aggregate over join table (`LEFT JOIN` + `COUNT`) |
-| `GET /api/relationships/order-items/{orderId}/{code}` | [`@EmbeddedId`][EmbeddedId] composite-key lookup |
+| `GET`, `POST /api/soft-delete/stock-items`, `DELETE …/{id}` | `@SQLDelete` + `@SQLRestriction` ([5.15](#5-15)) |
+| `PUT /api/soft-delete/stock-items/{id}/add-stock?qty=` | `UPDATE` without reading first |
+| `GET`, `POST /api/soft-delete/notes`, `DELETE …/{id}` | `@SoftDelete` ([5.15](#5-15)) |
 
-### <span style="color:hsl(350,80%,58%)">`/api/inheritance` — the four mapping strategies</span>
-
-| Endpoint | Strategy |
-|---|---|
-| `GET /api/inheritance/vehicles…` | `SINGLE_TABLE` (discriminator; subclass query via `/cars?brand=&doors=`) |
-| `GET /api/inheritance/payments…` | `JOINED` (parent+child JOIN; `/above?amount=`) |
-| `GET /api/inheritance/animals…` | `TABLE_PER_CLASS` (UNION ALL; `/dogs?breed=`) |
-| `GET /api/inheritance/computers…` | [`MappedSuperclass`][MappedSuperclass] (no polymorphic query) |
-
-### <span style="color:hsl(127,80%,58%)">`/api/jdbc` — Spring JDBC callbacks & batching</span>
+### <span style="color:hsl(249,80%,58%)">`/api/departments`, `/api/relationships`: associations</span>
 
 | Endpoint | Demonstrates |
 |---|---|
-| `GET /api/jdbc/employees` | [`RowMapper`][RowMapper] |
-| `GET /api/jdbc/employees/by-department` | [`ResultSetExtractor`][ResultSetExtractor] |
-| `GET /api/jdbc/employees/high-earners?minSalary=` | [`RowCallbackHandler`][RowCallbackHandler] (streams to log) |
-| `GET /api/jdbc/employees/search?deptId=&minSalary=` | [`NamedParameterJdbcTemplate`][NamedParameterJdbcTemplate] |
-| `POST /api/jdbc/employees/batch` (JSON array) | `batchUpdate` bulk INSERT |
-| `PUT /api/jdbc/employees/salaries` (`{"1":75000}`) | `batchUpdate` bulk UPDATE |
-| `POST /api/jdbc/products/batch-upsert` (JSON array) | batched `ON CONFLICT` bulk upsert |
+| `GET /api/departments`, `/{deptId}` | [`@OneToMany`](#5-2) with `JOIN FETCH` |
+| `GET /api/relationships/users` | [`@OneToOne`](#5-2) with `LEFT JOIN FETCH` |
+| `GET /api/relationships/customers/{id}` | `@OneToMany` and the [JSON annotations](#5-8) |
+| `POST /api/relationships/customers` | [cascade](#5-3): one `save()` stores customer and orders |
+| `DELETE /api/relationships/customers/{customerId}/orders/{orderId}` | [orphan removal](#5-3) |
+| `GET /api/relationships/students/{id}`, `/courses/{id}` | [`@ManyToMany`](#5-2) from both sides |
+| `POST /api/relationships/students/{studentId}/courses/{courseId}` | one `INSERT` into the join table |
+| `GET /api/relationships/courses/enrollments` | `LEFT JOIN` + `COUNT` over the join table |
+| `GET /api/relationships/order-items/{orderId}/{productCode}` | lookup by [composite key](#5-4) |
 
-### <span style="color:hsl(265,80%,58%)">`/api/transactions` — @Transactional attributes</span>
+### <span style="color:hsl(27,80%,58%)">`/api/inheritance`: the four mapping strategies</span>
 
-| Endpoint | Demonstrates |
+| Endpoint | Strategy ([5.5](#5-5)) |
 |---|---|
-| `GET /api/transactions/propagation/{required\|requires-new\|mandatory\|supports\|not-supported\|never\|nested}` | propagation (mandatory without a tx returns the thrown exception — that's the lesson) |
-| `GET /api/transactions/isolation/{read-uncommitted\|read-committed\|repeatable-read\|serializable}` | isolation levels |
-| `POST /api/transactions/no-rollback/{empId}` | `noRollbackFor` — exception thrown, tx still commits |
+| `GET /api/inheritance/vehicles`, `/vehicles/cars?brand=&doors=` | `SINGLE_TABLE`: all vehicles, or one subclass |
+| `GET /api/inheritance/payments`, `/payments/above?amount=` | `JOINED` |
+| `GET /api/inheritance/animals`, `/animals/dogs?breed=` | `TABLE_PER_CLASS` |
+| `GET /api/inheritance/computers`, `/computers/by-os/{os}` | `@MappedSuperclass`: no query for the parent type |
+
+### <span style="color:hsl(164,80%,58%)">`/api/jdbc`: Spring JDBC</span>
+
+| Endpoint | Demonstrates ([5.20](#5-20)) |
+|---|---|
+| `GET /api/jdbc/employees` | `RowMapper` |
+| `GET /api/jdbc/employees/by-department` | `ResultSetExtractor` |
+| `GET /api/jdbc/employees/high-earners?minSalary=` | `RowCallbackHandler`, streaming to the log |
+| `GET /api/jdbc/employees/search?deptId=&minSalary=` | named parameters |
+| `PUT /api/jdbc/employees/{id}/email?email=` | `update` with named parameters |
+| `POST /api/jdbc/employees/batch` (JSON array) | batch `INSERT` |
+| `PUT /api/jdbc/employees/salaries` (`{"1": 75000}`) | batch `UPDATE` |
+| `POST /api/jdbc/products/batch-upsert` (JSON array) | batch `ON CONFLICT` upsert |
+
+### <span style="color:hsl(302,80%,58%)">`/api/transactions`: @Transactional settings</span>
+
+| Endpoint | Demonstrates ([5.17](#5-17)) |
+|---|---|
+| `GET /api/transactions/propagation/{type}` | `required`, `requires-new`, `mandatory`, `supports`, `not-supported`, `never`, `nested`. The controller has no transaction, so `mandatory` reports an exception: that is the lesson |
+| `GET /api/transactions/isolation/{level}` | `read-uncommitted`, `read-committed`, `repeatable-read`, `serializable` |
+| `POST /api/transactions/no-rollback/{empId}` | `noRollbackFor`: an exception, and still a commit (use an id that doesn't exist) |
 | `GET /api/transactions/timeout`, `/read-only` | `timeout`, `readOnly` |
-| `POST /api/transactions/raise-with-audit?deptId=&multiplier=` | `REQUIRES_NEW` audit log commits independently |
-
----
-
-*Generated for interview preparation — covers all topics in `learning-spring-boot-data.md` and `learning-db-FAQ.md`.*
+| `POST /api/transactions/raise-with-audit?deptId=&multiplier=` | `REQUIRES_NEW` |
 
 <!-- Library classes mentioned above, linked to their source at the versions this project builds with. -->
 
 [AttributeConverter]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/AttributeConverter.java
-[BatchSize]: https://github.com/hibernate/hibernate-orm/blob/7.4.5/hibernate-core/src/main/java/org/hibernate/annotations/BatchSize.java
+[BatchSize]: https://github.com/hibernate/hibernate-orm/blob/7.4.13/hibernate-core/src/main/java/org/hibernate/annotations/BatchSize.java
 [CascadeType]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/CascadeType.java
-[Column]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/Column.java
 [Convert]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/Convert.java
 [Embeddable]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/Embeddable.java
 [EmbeddedId]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/EmbeddedId.java
-[EntityGraph]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.1/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/EntityGraph.java
+[EntityGraph]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.2/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/EntityGraph.java
 [EnumType]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/EnumType.java
-[Error]: https://github.com/openjdk/jdk/blob/jdk-27-ga/src/java.base/share/classes/java/lang/Error.java
-[Example]: https://github.com/spring-projects/spring-data-commons/blob/4.1.1/src/main/java/org/springframework/data/domain/Example.java
-[ExampleMatcher]: https://github.com/spring-projects/spring-data-commons/blob/4.1.1/src/main/java/org/springframework/data/domain/ExampleMatcher.java
-[Fetch]: https://github.com/hibernate/hibernate-orm/blob/7.4.5/hibernate-core/src/main/java/org/hibernate/annotations/Fetch.java
+[ExampleMatcher]: https://github.com/spring-projects/spring-data-commons/blob/4.1.2/src/main/java/org/springframework/data/domain/ExampleMatcher.java
+[Fetch]: https://github.com/hibernate/hibernate-orm/blob/7.4.13/hibernate-core/src/main/java/org/hibernate/annotations/Fetch.java
 [FetchType]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/FetchType.java
-[Filter]: https://github.com/hibernate/hibernate-orm/blob/7.4.5/hibernate-core/src/main/java/org/hibernate/annotations/Filter.java
-[FilterDef]: https://github.com/hibernate/hibernate-orm/blob/7.4.5/hibernate-core/src/main/java/org/hibernate/annotations/FilterDef.java
-[Formula]: https://github.com/hibernate/hibernate-orm/blob/7.4.5/hibernate-core/src/main/java/org/hibernate/annotations/Formula.java
+[Filter]: https://github.com/hibernate/hibernate-orm/blob/7.4.13/hibernate-core/src/main/java/org/hibernate/annotations/Filter.java
+[Formula]: https://github.com/hibernate/hibernate-orm/blob/7.4.13/hibernate-core/src/main/java/org/hibernate/annotations/Formula.java
 [IdClass]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/IdClass.java
-[IllegalTransactionStateException]: https://github.com/spring-projects/spring-framework/blob/v7.0.9/spring-tx/src/main/java/org/springframework/transaction/IllegalTransactionStateException.java
-[Isolation]: https://github.com/spring-projects/spring-framework/blob/v7.0.9/spring-tx/src/main/java/org/springframework/transaction/annotation/Isolation.java
-[JdbcTemplate]: https://github.com/spring-projects/spring-framework/blob/v7.0.9/spring-jdbc/src/main/java/org/springframework/jdbc/core/JdbcTemplate.java
+[IllegalTransactionStateException]: https://github.com/spring-projects/spring-framework/blob/v7.0.10/spring-tx/src/main/java/org/springframework/transaction/IllegalTransactionStateException.java
+[JdbcTemplate]: https://github.com/spring-projects/spring-framework/blob/v7.0.10/spring-jdbc/src/main/java/org/springframework/jdbc/core/JdbcTemplate.java
 [JoinColumn]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/JoinColumn.java
-[JoinColumns]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/JoinColumns.java
 [JoinTable]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/JoinTable.java
-[JpaRepository]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.1/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/JpaRepository.java
-[JpaSpecificationExecutor]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.1/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/JpaSpecificationExecutor.java
-[JsonBackReference]: https://github.com/FasterXML/jackson-annotations/blob/jackson-annotations-2.21/src/main/java/com/fasterxml/jackson/annotation/JsonBackReference.java
+[JpaRepository]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.2/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/JpaRepository.java
+[JpaSpecificationExecutor]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.2/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/JpaSpecificationExecutor.java
 [JsonIgnoreProperties]: https://github.com/FasterXML/jackson-annotations/blob/jackson-annotations-2.21/src/main/java/com/fasterxml/jackson/annotation/JsonIgnoreProperties.java
-[JsonManagedReference]: https://github.com/FasterXML/jackson-annotations/blob/jackson-annotations-2.21/src/main/java/com/fasterxml/jackson/annotation/JsonManagedReference.java
-[LazyInitializationException]: https://github.com/hibernate/hibernate-orm/blob/7.4.5/hibernate-core/src/main/java/org/hibernate/LazyInitializationException.java
-[List]: https://github.com/openjdk/jdk/blob/jdk-27-ga/src/java.base/share/classes/java/util/List.java
-[Lock]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.1/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/Lock.java
+[LazyInitializationException]: https://github.com/hibernate/hibernate-orm/blob/7.4.13/hibernate-core/src/main/java/org/hibernate/LazyInitializationException.java
+[Lock]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.2/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/Lock.java
 [ManyToMany]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/ManyToMany.java
 [ManyToOne]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/ManyToOne.java
 [MappedSuperclass]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/MappedSuperclass.java
-[MapSqlParameterSource]: https://github.com/spring-projects/spring-framework/blob/v7.0.9/spring-jdbc/src/main/java/org/springframework/jdbc/core/namedparam/MapSqlParameterSource.java
-[Modifying]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.1/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/Modifying.java
-[NamedParameterJdbcTemplate]: https://github.com/spring-projects/spring-framework/blob/v7.0.9/spring-jdbc/src/main/java/org/springframework/jdbc/core/namedparam/NamedParameterJdbcTemplate.java
-[NamedStoredProcedureQuery]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/NamedStoredProcedureQuery.java
+[Modifying]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.2/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/Modifying.java
+[NamedParameterJdbcTemplate]: https://github.com/spring-projects/spring-framework/blob/v7.0.10/spring-jdbc/src/main/java/org/springframework/jdbc/core/namedparam/NamedParameterJdbcTemplate.java
 [OneToMany]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/OneToMany.java
 [OneToOne]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/OneToOne.java
-[OptimisticLockException]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/OptimisticLockException.java
-[Page]: https://github.com/spring-projects/spring-data-commons/blob/4.1.1/src/main/java/org/springframework/data/domain/Page.java
-[Pageable]: https://github.com/spring-projects/spring-data-commons/blob/4.1.1/src/main/java/org/springframework/data/domain/Pageable.java
-[ParamDef]: https://github.com/hibernate/hibernate-orm/blob/7.4.5/hibernate-core/src/main/java/org/hibernate/annotations/ParamDef.java
-[Procedure]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.1/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/query/Procedure.java
-[Query]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.1/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/Query.java
-[ResultSetExtractor]: https://github.com/spring-projects/spring-framework/blob/v7.0.9/spring-jdbc/src/main/java/org/springframework/jdbc/core/ResultSetExtractor.java
-[RowCallbackHandler]: https://github.com/spring-projects/spring-framework/blob/v7.0.9/spring-jdbc/src/main/java/org/springframework/jdbc/core/RowCallbackHandler.java
-[RowMapper]: https://github.com/spring-projects/spring-framework/blob/v7.0.9/spring-jdbc/src/main/java/org/springframework/jdbc/core/RowMapper.java
-[RuntimeException]: https://github.com/openjdk/jdk/blob/jdk-27-ga/src/java.base/share/classes/java/lang/RuntimeException.java
-[ScrollPosition]: https://github.com/spring-projects/spring-data-commons/blob/4.1.1/src/main/java/org/springframework/data/domain/ScrollPosition.java
-[Session]: https://github.com/hibernate/hibernate-orm/blob/7.4.5/hibernate-core/src/main/java/org/hibernate/Session.java
-[Slice]: https://github.com/spring-projects/spring-data-commons/blob/4.1.1/src/main/java/org/springframework/data/domain/Slice.java
-[SoftDelete]: https://github.com/hibernate/hibernate-orm/blob/7.4.5/hibernate-core/src/main/java/org/hibernate/annotations/SoftDelete.java
-[Specification]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.1/spring-data-jpa/src/main/java/org/springframework/data/jpa/domain/Specification.java
-[SQLDelete]: https://github.com/hibernate/hibernate-orm/blob/7.4.5/hibernate-core/src/main/java/org/hibernate/annotations/SQLDelete.java
-[SqlParameterSourceUtils]: https://github.com/spring-projects/spring-framework/blob/v7.0.9/spring-jdbc/src/main/java/org/springframework/jdbc/core/namedparam/SqlParameterSourceUtils.java
-[SQLRestriction]: https://github.com/hibernate/hibernate-orm/blob/7.4.5/hibernate-core/src/main/java/org/hibernate/annotations/SQLRestriction.java
+[Page]: https://github.com/spring-projects/spring-data-commons/blob/4.1.2/src/main/java/org/springframework/data/domain/Page.java
+[Procedure]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.2/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/query/Procedure.java
+[Query]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.2/spring-data-jpa/src/main/java/org/springframework/data/jpa/repository/Query.java
+[ResultSetExtractor]: https://github.com/spring-projects/spring-framework/blob/v7.0.10/spring-jdbc/src/main/java/org/springframework/jdbc/core/ResultSetExtractor.java
+[RowCallbackHandler]: https://github.com/spring-projects/spring-framework/blob/v7.0.10/spring-jdbc/src/main/java/org/springframework/jdbc/core/RowCallbackHandler.java
+[RowMapper]: https://github.com/spring-projects/spring-framework/blob/v7.0.10/spring-jdbc/src/main/java/org/springframework/jdbc/core/RowMapper.java
+[Slice]: https://github.com/spring-projects/spring-data-commons/blob/4.1.2/src/main/java/org/springframework/data/domain/Slice.java
+[SoftDelete]: https://github.com/hibernate/hibernate-orm/blob/7.4.13/hibernate-core/src/main/java/org/hibernate/annotations/SoftDelete.java
+[Specification]: https://github.com/spring-projects/spring-data-jpa/blob/4.1.2/spring-data-jpa/src/main/java/org/springframework/data/jpa/domain/Specification.java
+[SQLDelete]: https://github.com/hibernate/hibernate-orm/blob/7.4.13/hibernate-core/src/main/java/org/hibernate/annotations/SQLDelete.java
+[SqlParameterSourceUtils]: https://github.com/spring-projects/spring-framework/blob/v7.0.10/spring-jdbc/src/main/java/org/springframework/jdbc/core/namedparam/SqlParameterSourceUtils.java
+[SQLRestriction]: https://github.com/hibernate/hibernate-orm/blob/7.4.13/hibernate-core/src/main/java/org/hibernate/annotations/SQLRestriction.java
 [StoredProcedureQuery]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/StoredProcedureQuery.java
-[Transactional]: https://github.com/spring-projects/spring-framework/blob/v7.0.9/spring-tx/src/main/java/org/springframework/transaction/annotation/Transactional.java
+[Transactional]: https://github.com/spring-projects/spring-framework/blob/v7.0.10/spring-tx/src/main/java/org/springframework/transaction/annotation/Transactional.java
 [Tuple]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/Tuple.java
-[Version]: https://github.com/jakartaee/persistence/blob/3.2-3.2.0-RELEASE/api/src/main/java/jakarta/persistence/Version.java
-[Window]: https://github.com/spring-projects/spring-data-commons/blob/4.1.1/src/main/java/org/springframework/data/domain/Window.java
+[Window]: https://github.com/spring-projects/spring-data-commons/blob/4.1.2/src/main/java/org/springframework/data/domain/Window.java

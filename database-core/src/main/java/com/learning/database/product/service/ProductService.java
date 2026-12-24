@@ -31,7 +31,6 @@ public class ProductService {
 
     // ── Soft Delete (@SQLDelete + @Filter) ───────────────────────────────────
 
-    /** Handles soft delete. */
     @Transactional
     public void softDelete(Long id) {
         // @SQLDelete on ProductEntity intercepts this:
@@ -39,21 +38,19 @@ public class ProductService {
         productRepository.deleteById(id);
     }
 
-    /** Finds active products. */
     @Transactional(readOnly = true)
     public List<ProductEntity> findActiveProducts() {
-        Session session = entityManager.unwrap(Session.class);
-        session.enableFilter("deletedProductFilter").setParameter("isDeleted", false);
-        List<ProductEntity> products = productRepository.findAll();
-        session.disableFilter("deletedProductFilter");
-        return products;
+        return findAllWithFilter(false);
     }
 
-    /** Finds deleted products. */
     @Transactional(readOnly = true)
     public List<ProductEntity> findDeletedProducts() {
+        return findAllWithFilter(true);
+    }
+
+    private List<ProductEntity> findAllWithFilter(boolean isDeleted) {
         Session session = entityManager.unwrap(Session.class);
-        session.enableFilter("deletedProductFilter").setParameter("isDeleted", true);
+        session.enableFilter("deletedProductFilter").setParameter("isDeleted", isDeleted);
         List<ProductEntity> products = productRepository.findAll();
         session.disableFilter("deletedProductFilter");
         return products;
@@ -61,7 +58,6 @@ public class ProductService {
 
     // ── JPA Specification (dynamic search) ───────────────────────────────────
 
-    /** Searches products. */
     @Transactional(readOnly = true)
     public List<ProductEntity> searchProducts(String category, BigDecimal minPrice, BigDecimal maxPrice, String keyword) {
         Specification<ProductEntity> spec = ProductSpecification.isNotDeleted()
@@ -73,7 +69,6 @@ public class ProductService {
 
     // ── Query By Example (QBE) ────────────────────────────────────────────────
 
-    /** Finds employees by example. */
     @Transactional(readOnly = true)
     public List<EmployeeEntity> findEmployeesByExample(String firstName) {
         EmployeeEntity probe = new EmployeeEntity();
@@ -92,7 +87,8 @@ public class ProductService {
     @Transactional(readOnly = true)
     public Page<ProductEntity> getActiveProductsPage(int page, int size) {
         // Page triggers COUNT + data queries. Use when total pages matter (UI pagination).
-        Pageable pageable = PageRequest.of(page, size, Sort.by("price").ascending());
+        // The id breaks ties: with equal prices alone, a row could appear on two pages or on none.
+        Pageable pageable = PageRequest.of(page, size, Sort.by("price", "id"));
         return productRepository.findByDeletedFalse(pageable);
     }
 
@@ -100,7 +96,7 @@ public class ProductService {
     public Slice<ProductEntity> getProductsByCategory(String category, int page, int size) {
         // Slice skips COUNT query. Use for "load more" / infinite scroll.
         Pageable pageable = PageRequest.of(page, size, Sort.by("name").ascending());
-        return productRepository.findByCategory(category, pageable);
+        return productRepository.findByCategoryAndDeletedFalse(category, pageable);
     }
 
     // ── Window / ScrollPosition API (Spring Data JPA 3.1+) ───────────────────
@@ -115,14 +111,14 @@ public class ProductService {
      */
     @Transactional(readOnly = true)
     public Window<ProductEntity> getProductsWindowOffset(ScrollPosition position) {
-        Sort sort = Sort.by(Sort.Direction.ASC, "price");
+        Sort sort = Sort.by("price", "id");   // only keyset scrolling adds the id by itself
         return productRepository.findFirst10ByDeletedFalse(position, sort);
     }
 
     /**
      * Keyset scroll: uses WHERE price > :lastPrice OR (price = :lastPrice AND id > :lastId)
-     * (from the cursor) instead of OFFSET, so with an index on the sort keys the cost per
-     * window does not grow with how deep you scroll.
+     * (from the cursor) instead of OFFSET, so rows inserted or deleted meanwhile don't shift
+     * the windows. README, Paging: what this costs on a large table.
      *
      * Usage pattern:
      *   Window<ProductEntity> first = getProductsWindowKeyset(ScrollPosition.keyset());
@@ -149,20 +145,17 @@ public class ProductService {
 
     // ── @Modifying bulk operations ─────────────────────────────────────────────
 
-    /** Returns the give raise by department. */
     @Transactional
     public int giveRaiseByDepartment(Integer deptId, double percentage) {
         BigDecimal multiplier = BigDecimal.valueOf(1 + percentage / 100);
         return employeeRepository.updateSalaryByDepartment(deptId, multiplier);
     }
 
-    /** Returns the increase price by category. */
     @Transactional
     public int increasePriceByCategory(String category, double factor) {
         return productRepository.adjustPriceByCategory(category, BigDecimal.valueOf(factor));
     }
 
-    /** Returns the soft delete category. */
     @Transactional
     public int softDeleteCategory(String category) {
         return productRepository.softDeleteByCategory(category);
@@ -170,7 +163,6 @@ public class ProductService {
 
     // ── Priority / @Convert demo ─────────────────────────────────────────────
 
-    /** Finds high priority products. */
     @Transactional(readOnly = true)
     public List<ProductEntity> findHighPriorityProducts() {
         // PriorityConverter (autoApply=true) converts Priority.HIGH → "high" in the SQL

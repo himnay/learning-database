@@ -1,3 +1,5 @@
 package com.learning.database.jdbc.dto;
 
-public record ProductUpsertRow(String name, double price, String category) {}
+import java.math.BigDecimal;
+
+public record ProductUpsertRow(String name, BigDecimal price, String category) {}

@@ -2,7 +2,9 @@
 
 <img src="../image/spring-logo.png" alt="Spring" width="70"/> <img src="../image/postgresql-logo.png" alt="PostgreSQL" width="70"/>
 
-A module of the [learning-database](../README.md) project demonstrating **SQL/PGQ** — the ISO/IEC 9075-16 (SQL:2023 Part 16) standard for querying graphs that live in regular relational tables — **natively available in the PostgreSQL 19 betas up to 19beta3**. It was reverted in 19beta4 (September 2026) and will not ship in PostgreSQL 19, so everything in this module is beta-only — see [Status & Limitations](#11-status--limitations-postgresql-19-betas).
+Some questions are about connections: who knows a friend of Alice, or what else did people buy who bought these headphones? In plain SQL each step of such a path is one more join, and the joins soon hide the question. **SQL/PGQ**, part 16 of the SQL:2023 standard (ISO/IEC 9075-16), lets you write the path as a pattern instead, over the tables you already have.
+
+This module of the [learning-database](../README.md) project shows it in PostgreSQL. **It only runs on the PostgreSQL 19 betas up to 19beta3**: the feature was removed in 19beta4 (September 2026) and is not in PostgreSQL 19 itself. [Status & Limitations](#11-status--limitations-postgresql-19-betas) has the details.
 
 > Based on [Handling graphs with SQL/PGQ in PostgreSQL (Cybertec)](https://www.cybertec-postgresql.com/en/handling-graphs-with-sql-pgq-in-postgresql/), [PostgreSQL 19: Native Graph Queries Are Here (Medium)](https://dataengg22.medium.com/postgresql-19-native-graph-queries-are-here-and-you-dont-need-a-new-database-5cab9295631a) and the PostgreSQL 19 beta property-graph docs ([archived copy](https://web.archive.org/web/20260912053436/https://www.postgresql.org/docs/19/ddl-property-graphs.html) — the page was removed with the revert).
 
@@ -38,10 +40,10 @@ The PostgreSQL 19 betas (up to 19beta3) add two SQL constructs:
 
 Key design principles:
 
-- **No extension is installed. No data is copied.** The graph is a read-only view over the joins between tables you already have, expressed in a syntax designed for that case.
+- **No extension is installed. No data is copied.** The graph is a read-only view over tables you already have.
 - Vertices (nodes) come from *vertex tables*, edges (relationships) from *edge tables*. **Labels** categorize elements; **properties** expose columns (optionally renamed).
-- Queries compile into ordinary joins planned by the regular optimizer — existing indexes, statistics, ACID guarantees, and tooling all apply.
-- The syntax is **ISO-standard portable**, unlike Neo4j Cypher or Neptune Gremlin.
+- Queries are rewritten into ordinary joins and planned by the regular optimizer, so existing indexes, statistics, transactions and tools all apply ([section 10](#10-under-the-hood--explain) shows the plan).
+- The syntax is an ISO standard, not one vendor's language like Neo4j's Cypher.
 
 Two graphs are built in this module:
 
@@ -74,20 +76,23 @@ To run the SQL snippets below by hand, open `docker exec -it learning-db-postgre
 ```
 database-graph/
 ├── pom.xml
-└── src/main/
-    ├── resources/
+└── src/
+    ├── main/resources/
     │   ├── application.yml                    ← port 8081, flyway schema "graph"
     │   └── db/migration/
     │       ├── V1__social_network_tables.sql  ← person + knows + seed data
     │       ├── V2__social_property_graph.sql  ← CREATE PROPERTY GRAPH social
     │       ├── V3__shop_tables.sql            ← customers/orders/products/… + seed
     │       └── V4__shop_property_graph.sql    ← CREATE PROPERTY GRAPH myshop
-    └── java/com/learning/graph/
-        ├── DatabaseGraphApplication.java
-        ├── controller/GraphController.java    ← REST endpoints for every demo
-        └── service/
-            ├── SocialGraphService.java        ← homogeneous graph queries
-            └── ShopGraphService.java          ← heterogeneous graph queries
+    ├── main/java/com/learning/graph/
+    │   ├── DatabaseGraphApplication.java
+    │   ├── controller/GraphController.java    ← REST endpoints for every demo
+    │   └── service/
+    │       ├── SocialGraphService.java        ← homogeneous graph queries
+    │       └── ShopGraphService.java          ← heterogeneous graph queries
+    └── test/java/com/learning/graph/
+        ├── SocialGraphIT.java                 ← Testcontainers, postgres:19beta3
+        └── ShopGraphIT.java
 ```
 
 Queries run through [`JdbcTemplate`][JdbcTemplate] — Hibernate cannot parse `GRAPH_TABLE`, and it doesn't need to: the SQL is rewritten server-side.
@@ -307,8 +312,11 @@ FROM GRAPH_TABLE (myshop
           -[e2 IS related_to]->(c IS product)
     COLUMNS (c.name AS rec_name, c.category AS rec_category)
 )
-WHERE rec_name <> 'Wireless Headphones';
+WHERE rec_name <> 'Wireless Headphones'
+ORDER BY rec_name;
 ```
+
+  The weight limit applies to the first hop only. The answer is Laptop Stand (headphones → charger 0.9 → stand 0.4) and Mechanical Keyboard (headphones → speaker 0.7 → keyboard 0.6).
 
 <a id="9-mixing-graph_table-with-classic-sql"></a>
 ## <span style="color:hsl(37,80%,58%)">9. 🧮 <a name="h-09-mixing-graph-table-with-classic-sql"><img src="images/icons/heading/README/09-mixing-graph-table-with-classic-sql.svg" height="36" align="middle" alt="Mixing GRAPH_TABLE with Classic SQL"></a></span>
@@ -317,19 +325,21 @@ WHERE rec_name <> 'Wireless Headphones';
 
 ```sql
 WITH spend AS (
-    SELECT customer, SUM(price * quantity) AS total
+    SELECT customer_id, SUM(price * quantity) AS total
     FROM GRAPH_TABLE (myshop
         MATCH (c IS customer)-[IS has_placed]->(o IS "order")
               -[i IS contains]->(p IS product)
-        COLUMNS (c.name AS customer, i.quantity AS quantity, p.price AS price)
+        COLUMNS (c.customer_id AS customer_id, i.quantity AS quantity, p.price AS price)
     )
-    GROUP BY customer
+    GROUP BY customer_id
 )
 SELECT c.name, COALESCE(s.total, 0) AS total_spend
 FROM customers c
-LEFT JOIN spend s ON s.customer = c.name
-ORDER BY total_spend DESC;
+LEFT JOIN spend s ON s.customer_id = c.customer_id
+ORDER BY total_spend DESC, name;
 ```
+
+The pattern exposes `customer_id` for the grouping and the join, because two customers may share a name.
 
 <a id="10-under-the-hood--explain"></a>
 ## <span style="color:hsl(175,80%,58%)">10. ⚙️ <a name="h-10-under-the-hood-explain"><img src="images/icons/heading/README/10-under-the-hood-explain.svg" height="36" align="middle" alt="Under the Hood — EXPLAIN"></a></span>
@@ -351,35 +361,36 @@ ORDER BY total_spend DESC;
                ...
 ```
 
-PostgreSQL simply rewrites the graph pattern into joins behind the scenes. You get more compact, intention-revealing syntax — and the `CREATE PROPERTY GRAPH` statement doubles as documentation of your data model. Try it live: `GET /api/graph/social/explain`.
+So a graph query is exactly as fast as the joins you would have written by hand. What you gain is a query that reads like the question, and a `CREATE PROPERTY GRAPH` statement that documents how your tables connect. Try it live: `GET /api/graph/social/explain`.
 
 <a id="11-status--limitations-postgresql-19-betas"></a>
 ## <span style="color:hsl(312,80%,58%)">11. ⚠️ <a name="h-11-status-limitations-postgresql-19-betas"><img src="images/icons/heading/README/11-status-limitations-postgresql-19-betas.svg" height="36" align="middle" alt="Status &amp; Limitations (PostgreSQL 19 betas)"></a></span>
 
-> ⚠️ **SQL/PGQ was reverted from PostgreSQL 19 in 19beta4** ([release announcement](https://www.postgresql.org/about/news/postgresql-19-beta-4-released-3386/),
-> 2026-09-24), so `CREATE PROPERTY GRAPH` and `GRAPH_TABLE` will not ship in PostgreSQL 19 (GA is expected in October 2026);
-> the earliest release that could bring them back is PostgreSQL 20. On 19beta4 `CREATE PROPERTY GRAPH` fails with
-> `syntax error at or near "PROPERTY"`, and `pg_get_keywords()` no longer lists `property`, `graph_table`, `vertex` or `edge`.
-> This project therefore pins `postgres:19beta3`, the last beta that has the feature. Beta data directories don't carry over
-> between betas either — moving the container to another beta needs `pg_dump`/`pg_upgrade` or a fresh volume.
+> ⚠️ **SQL/PGQ is not in PostgreSQL 19.** It was reverted in 19beta4 ([announcement](https://www.postgresql.org/about/news/postgresql-19-beta-4-released-3386/), 2026-09-24); the earliest release that could bring it back is PostgreSQL 20. On PostgreSQL 19.0 `CREATE PROPERTY GRAPH` fails with `syntax error at or near "PROPERTY"`.
 
-- **Fixed-depth patterns only.** Variable-length quantifiers (`+`, `*`, `{2,5}`), shortest-path and flood-fill are **not** yet supported — planned for future releases. Open-ended traversals still need a recursive CTE (see `SocialGraphService.reachable()`):
+This project therefore pins `postgres:19beta3`, the last version that has the feature. Data directories don't carry over between betas, so moving the container to another version needs `pg_dump`/`pg_upgrade` or a fresh volume.
+
+What the betas can and cannot do:
+
+- **Patterns have a fixed depth.** Variable-length quantifiers (`+`, `*`, `{2,5}`) fail with `element pattern quantifier is not supported`, and there is no shortest-path search. A traversal of open depth still needs a recursive CTE, as in `SocialGraphService.reachable()`:
 
 ```sql
 WITH RECURSIVE reachable AS (
     SELECT k.b AS id, 1 AS depth
     FROM knows k JOIN person s ON s.id = k.a
     WHERE s.name = 'Alice'
-    UNION ALL
+    UNION
     SELECT k.b, r.depth + 1
     FROM knows k JOIN reachable r ON k.a = r.id
-    WHERE r.depth < 4
+    WHERE r.depth < LEAST(4, (SELECT COUNT(*) FROM person))
 )
 SELECT p.name, MIN(r.depth) AS depth
 FROM reachable r JOIN person p ON p.id = r.id
 GROUP BY p.name
 ORDER BY depth, name;
 ```
+
+  `UNION` matters here, because the graph has cycles. It removes duplicates, so a person reached by several paths of the same length is followed once. With `UNION ALL` every path becomes a row: on these 6 people and 9 edges, depth 30 already produced 30 million rows. The `LEAST(…)` stops the search at the number of people, since no shortest path is longer.
 
 - `COLUMNS (p.*)` is not supported — properties must be listed explicitly.
 - Property graphs are **read-only views**; you still modify data through the underlying tables.
@@ -405,4 +416,4 @@ ORDER BY depth, name;
 
 <!-- Library classes mentioned above, linked to their source at the versions this project builds with. -->
 
-[JdbcTemplate]: https://github.com/spring-projects/spring-framework/blob/v7.0.9/spring-jdbc/src/main/java/org/springframework/jdbc/core/JdbcTemplate.java
+[JdbcTemplate]: https://github.com/spring-projects/spring-framework/blob/v7.0.10/spring-jdbc/src/main/java/org/springframework/jdbc/core/JdbcTemplate.java

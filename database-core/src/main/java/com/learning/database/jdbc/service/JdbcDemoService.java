@@ -4,6 +4,7 @@ import com.learning.database.jdbc.dto.EmployeeRow;
 import com.learning.database.jdbc.dto.NewEmployee;
 import com.learning.database.jdbc.dto.ProductUpsertRow;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.jdbc.core.RowCallbackHandler;
@@ -15,6 +16,8 @@ import org.springframework.jdbc.core.namedparam.SqlParameterSourceUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.sql.PreparedStatement;
 import java.util.*;
 
 /**
@@ -26,6 +29,7 @@ import java.util.*;
  * NamedParameterJdbcTemplate — named :param placeholders instead of positional ?
  * batchUpdate          — efficient bulk INSERT/UPDATE
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class JdbcDemoService {
@@ -41,7 +45,7 @@ public class JdbcDemoService {
                 rs.getInt("emp_id"),
                 rs.getString("first_name"),
                 rs.getString("last_name"),
-                rs.getDouble("salary")
+                rs.getBigDecimal("salary")
         );
         return jdbcTemplate.query("SELECT emp_id, first_name, last_name, salary FROM employees", mapper);
     }
@@ -69,28 +73,41 @@ public class JdbcDemoService {
     }
 
     // ── RowCallbackHandler ────────────────────────────────────────────────────
-    // Use when: streaming large result sets without holding data in memory.
+    // Use when: processing a large result set row by row without collecting it in a List.
 
-    /** Streams high earners to the log row-by-row; returns how many rows were processed. */
-    public int printHighEarners(double minSalary) {
+    /**
+     * Streams high earners to the log row by row; returns how many rows were processed.
+     *
+     * The callback alone does not stream: by default the PostgreSQL driver reads the whole
+     * result into memory before the first row is handled. It fetches in portions only with a
+     * fetch size AND inside a transaction, hence both here.
+     */
+    @Transactional(readOnly = true)
+    public int printHighEarners(BigDecimal minSalary) {
         String sql = "SELECT first_name, last_name, salary FROM employees WHERE salary > ? ORDER BY salary DESC";
         int[] count = {0};
         RowCallbackHandler handler = rs -> {
             count[0]++;
-            System.out.printf("%-12s %-12s  %.2f%n",
+            log.info("{} {}  {}",
                     rs.getString("first_name"),
                     rs.getString("last_name"),
-                    rs.getDouble("salary"));
+                    rs.getBigDecimal("salary"));
         };
-        jdbcTemplate.query(sql, handler, minSalary);
+        jdbcTemplate.query(connection -> {
+            PreparedStatement ps = connection.prepareStatement(sql);
+            ps.setFetchSize(50);
+            ps.setBigDecimal(1, minSalary);
+            return ps;
+        }, handler);
         return count[0];
     }
 
     // ── NamedParameterJdbcTemplate ─────────────────────────────────────────
     // Use when: many parameters — named :params are much clearer than positional ?
+    // The updates below bump the version column: Hibernate can't see plain SQL, and without the
+    // bump a stale EmployeeEntity saved later would silently overwrite these values.
 
-    /** Finds by dept and min salary. */
-    public List<EmployeeRow> findByDeptAndMinSalary(int deptId, double minSalary) {
+    public List<EmployeeRow> findByDeptAndMinSalary(int deptId, BigDecimal minSalary) {
         String sql = """
                 SELECT emp_id, first_name, last_name, salary
                 FROM employees
@@ -102,13 +119,12 @@ public class JdbcDemoService {
                 rs.getInt("emp_id"),
                 rs.getString("first_name"),
                 rs.getString("last_name"),
-                rs.getDouble("salary")
+                rs.getBigDecimal("salary")
         ));
     }
 
-    /** Updates email by id. */
     public int updateEmailById(int empId, String newEmail) {
-        String sql = "UPDATE employees SET email = :email WHERE emp_id = :id";
+        String sql = "UPDATE employees SET email = :email, version = version + 1 WHERE emp_id = :id";
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("email", newEmail)
                 .addValue("id", empId);
@@ -119,7 +135,6 @@ public class JdbcDemoService {
     // Far more efficient than calling jdbcTemplate.update() in a loop.
     // Sends multiple statements to the DB in a single round-trip.
 
-    /** Returns the batch insert employees. */
     @Transactional
     public int[][] batchInsertEmployees(List<NewEmployee> employees) {
         String sql = "INSERT INTO employees (first_name, last_name, salary, dept_id) VALUES (?, ?, ?, ?)";
@@ -129,17 +144,16 @@ public class JdbcDemoService {
                 (ps, emp) -> {
                     ps.setString(1, emp.firstName());
                     ps.setString(2, emp.lastName());
-                    ps.setDouble(3, emp.salary());
+                    ps.setBigDecimal(3, emp.salary());
                     ps.setInt(4, emp.deptId());
                 });
     }
 
     // ── batchUpdate — bulk UPDATE via NamedParameterJdbcTemplate ─────────────
 
-    /** Returns the batch update salaries. */
     @Transactional
-    public int[] batchUpdateSalaries(Map<Integer, Double> empIdToNewSalary) {
-        String sql = "UPDATE employees SET salary = :salary WHERE emp_id = :empId";
+    public int[] batchUpdateSalaries(Map<Integer, BigDecimal> empIdToNewSalary) {
+        String sql = "UPDATE employees SET salary = :salary, version = version + 1 WHERE emp_id = :empId";
 
         SqlParameterSource[] batch = empIdToNewSalary.entrySet().stream()
                 .map(entry -> new MapSqlParameterSource()
@@ -152,7 +166,7 @@ public class JdbcDemoService {
 
     // ── batchUpdate — bulk UPSERT (PostgreSQL ON CONFLICT) ───────────────────
     // Bulk upsert: one batched statement per row, each atomically insert-or-update.
-    // Requires unique constraint on product.name (V11).
+    // Requires unique constraint on product.name (V11). Same SQL as ProductRepository.upsertProduct.
 
     /** Bulk-upserts products; returns rows affected per statement. */
     @Transactional
@@ -163,6 +177,7 @@ public class JdbcDemoService {
                 ON CONFLICT (name) DO UPDATE SET
                     price    = EXCLUDED.price,
                     category = EXCLUDED.category,
+                    deleted  = false,
                     version  = product.version + 1
                 """;
         SqlParameterSource[] batch = rows.stream()
@@ -176,11 +191,10 @@ public class JdbcDemoService {
 
     // ── batchUpdate via SqlParameterSourceUtils (entity list → batch) ─────────
 
-    /** Returns the batch update from beans. */
     @Transactional
     public int[] batchUpdateFromBeans(List<EmployeeRow> rows) {
-        String sql = "UPDATE employees SET salary = :salary WHERE emp_id = :id";
-        // SqlParameterSourceUtils.createBatch maps JavaBean properties to named params
+        String sql = "UPDATE employees SET salary = :salary, version = version + 1 WHERE emp_id = :id";
+        // SqlParameterSourceUtils.createBatch maps JavaBean properties or record components to named params
         SqlParameterSource[] batch = SqlParameterSourceUtils.createBatch(rows);
         return namedJdbc.batchUpdate(sql, batch);
     }

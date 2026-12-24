@@ -25,10 +25,9 @@ spring:
     properties:
       hibernate:
         format_sql: true
-        dialect: org.hibernate.dialect.PostgreSQLDialect   # explicit — don't rely on auto-detection
         jdbc:
-          batch_size: 50              # JDBC batch size for saveAll() / batchUpdate
-          fetch_size: 50              # hint to JDBC driver for cursor-based streaming
+          batch_size: 50              # statements per JDBC batch; no effect on INSERTs of IDENTITY entities
+          fetch_size: 50              # rows per round-trip when reading; PostgreSQL honours it only inside a transaction
           time_zone: UTC
         order_inserts: true           # reorder INSERTs by entity type to maximise batching
         order_updates: true           # reorder UPDATEs by entity type to maximise batching

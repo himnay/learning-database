@@ -44,13 +44,12 @@ public interface CourseRepository extends JpaRepository<CourseEntity, Long> {
      * Counts the enrolled students per course, ordered by enrollment count descending.
      * <p>
      * Uses an explicit {@code LEFT JOIN} plus {@code COUNT(s)} rather than
-     * {@code SIZE(c.students)} in the {@code SELECT} clause, because {@code SIZE(c.students)}
-     * renders as a correlated subquery on {@code c.id}, which Postgres rejects under
-     * {@code GROUP BY c.title}.
+     * {@code SIZE(c.students)}, which Hibernate renders as a subquery per course. Grouped by id
+     * as well as title, because two courses may share a title.
      *
      * @return a list of {@code Object[]} pairs, each containing the course title
      *         ({@link String}) and the enrolled student count ({@link Long})
      */
-    @Query("SELECT c.title, COUNT(s) FROM CourseEntity c LEFT JOIN c.students s GROUP BY c.title ORDER BY COUNT(s) DESC")
+    @Query("SELECT c.title, COUNT(s) FROM CourseEntity c LEFT JOIN c.students s GROUP BY c.id, c.title ORDER BY COUNT(s) DESC")
     List<Object[]> findCourseEnrollmentCounts();
 }

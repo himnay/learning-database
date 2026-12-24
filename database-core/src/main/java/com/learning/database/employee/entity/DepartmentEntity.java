@@ -37,8 +37,8 @@ public class DepartmentEntity {
     private String deptName;
 
     /**
-     * @Formula — computed at SELECT time from raw SQL. Read-only (no setter, no DB column).
-     * Hibernate appends a subquery to the SELECT list automatically.
+     * @Formula — computed at SELECT time from raw SQL. There is no DB column, and Hibernate
+     * never writes the field. It adds the subquery to the SELECT list.
      *
      * Note: column names in @Formula are DB column names, not Java field names.
      */
@@ -47,11 +47,11 @@ public class DepartmentEntity {
 
     /**
      * @BatchSize(size = 20): When N departments are loaded and their employees are accessed,
-     * Hibernate issues ceil(N/20) queries using IN clauses instead of N separate queries.
+     * Hibernate issues ceil(N/20) queries for several departments each, instead of N queries.
      *
      * Example with 4 departments:
      *   Without @BatchSize: 4 queries  (SELECT WHERE dept_id=1), (=2), (=3), (=4)
-     *   With @BatchSize(20): 1 query   (SELECT WHERE dept_id IN (1, 2, 3, 4))
+     *   With @BatchSize(20): 1 query   (SELECT WHERE dept_id = ANY ([1, 2, 3, 4]))
      *
      * Alternative (uncomment to switch):
      * @Fetch(FetchMode.SUBSELECT) — loads all at once with a single subquery:
@@ -63,13 +63,11 @@ public class DepartmentEntity {
     @JsonManagedReference("dept-employee")   // serialized normally; breaks the circular JSON reference
     private List<EmployeeEntity> employees = new ArrayList<>();
 
-    /** Adds employee. */
     public void addEmployee(EmployeeEntity employee) {
         employees.add(employee);
         employee.setDepartment(this);
     }
 
-    /** Removes employee. */
     public void removeEmployee(EmployeeEntity employee) {
         employees.remove(employee);
         employee.setDepartment(null);

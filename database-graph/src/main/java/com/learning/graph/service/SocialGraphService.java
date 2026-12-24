@@ -9,7 +9,8 @@ import java.util.Map;
 
 /**
  * SQL/PGQ queries against the homogeneous "social" graph (person + knows).
- * Every method demonstrates one capability of GRAPH_TABLE in PostgreSQL 19.
+ * Every method shows one capability of GRAPH_TABLE as it existed in the PostgreSQL 19
+ * betas up to 19beta3 (removed in 19beta4, so not in PostgreSQL 19 itself).
  * Queries go through plain JdbcTemplate — Hibernate cannot parse GRAPH_TABLE,
  * and it does not need to: the server rewrites the pattern into joins.
  */
@@ -86,9 +87,16 @@ public class SocialGraphService {
     }
 
     /**
-     * Variable-length traversal fallback. PostgreSQL 19 SQL/PGQ supports only
-     * fixed-depth patterns (no +, * or {n,m} quantifiers yet), so open-ended
-     * reachability still needs a recursive CTE.
+     * Variable-length traversal fallback. The betas' SQL/PGQ supports only fixed-depth
+     * patterns (no +, * or {n,m} quantifiers), so open-ended reachability still needs a
+     * recursive CTE.
+     *
+     * Two details keep it cheap on a graph with cycles:
+     *  - UNION, not UNION ALL: a person reached by several paths of the same length is
+     *    followed once. With UNION ALL every path is a row, and their number grows
+     *    exponentially with the depth.
+     *  - LEAST(maxDepth, number of persons): no shortest path is longer than that, so a huge
+     *    maxDepth costs nothing extra.
      */
     public List<Map<String, Object>> reachable(String name, int maxDepth) {
         return jdbc.queryForList("""
@@ -97,11 +105,11 @@ public class SocialGraphService {
                     FROM graph.knows k
                     JOIN graph.person s ON s.id = k.a
                     WHERE s.name = ?
-                    UNION ALL
+                    UNION
                     SELECT k.b, r.depth + 1
                     FROM graph.knows k
                     JOIN reachable r ON k.a = r.id
-                    WHERE r.depth < ?
+                    WHERE r.depth < LEAST(?, (SELECT COUNT(*) FROM graph.person))
                 )
                 SELECT p.name, MIN(r.depth) AS depth
                 FROM reachable r

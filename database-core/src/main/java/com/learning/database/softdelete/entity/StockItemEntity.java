@@ -30,7 +30,7 @@ import org.hibernate.annotations.SQLRestriction;
 @Setter
 @Table(name = "stock_item")
 @SQLDelete(sql = "UPDATE stock_item SET deleted = true WHERE id = ?")
-@SQLRestriction("deleted = false")   // appended to ALL queries on this entity automatically
+@SQLRestriction("deleted = false")   // added to every JPQL query and findById, but not to native SQL
 public class StockItemEntity {
 
     @Id

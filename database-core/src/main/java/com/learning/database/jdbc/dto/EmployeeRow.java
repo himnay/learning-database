@@ -1,3 +1,5 @@
 package com.learning.database.jdbc.dto;
 
-public record EmployeeRow(int id, String firstName, String lastName, double salary) {}
+import java.math.BigDecimal;
+
+public record EmployeeRow(int id, String firstName, String lastName, BigDecimal salary) {}

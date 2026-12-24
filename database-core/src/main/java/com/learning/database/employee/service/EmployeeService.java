@@ -12,9 +12,9 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 
 /**
- * Wraps the @Lock repository methods in transactions — a pessimistic lock is only
- * held for the duration of the surrounding transaction, so calling the repository
- * directly from a controller (no tx) would acquire and instantly release the lock.
+ * Wraps the @Lock repository methods in transactions. A row lock lives exactly as long as
+ * the transaction that took it, so Hibernate refuses a lock query without one
+ * ("No active transaction"): the controller can't call the repository directly.
  */
 @Service
 @RequiredArgsConstructor

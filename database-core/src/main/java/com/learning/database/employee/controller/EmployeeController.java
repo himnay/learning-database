@@ -131,11 +131,15 @@ public class EmployeeController {
 
     // ── Paging / Slicing / Keyset scrolling ──────────────────────────────────
 
-    /** Page — runs data + COUNT queries; @EntityGraph loads departments too. */
+    /**
+     * Page — runs data + COUNT queries; @EntityGraph loads departments too.
+     * empId breaks ties: with equal salaries alone, a row could appear on two pages or on none.
+     */
     @GetMapping
     public Page<EmployeeEntity> page(@RequestParam(defaultValue = "0") int page,
                                      @RequestParam(defaultValue = "5") int size) {
-        return employeeRepository.findAll(PageRequest.of(page, size, Sort.by("salary").descending()));
+        return employeeRepository.findAll(PageRequest.of(page, size,
+                Sort.by("salary").descending().and(Sort.by("empId"))));
     }
 
     /** Slice — no COUNT query; only knows hasNext(). */
@@ -143,7 +147,7 @@ public class EmployeeController {
     public Slice<EmployeeEntity> slice(@RequestParam String firstName,
                                        @RequestParam(defaultValue = "0") int page,
                                        @RequestParam(defaultValue = "5") int size) {
-        return employeeRepository.findByFirstName(firstName, PageRequest.of(page, size));
+        return employeeRepository.findByFirstName(firstName, PageRequest.of(page, size, Sort.by("empId")));
     }
 
     /**

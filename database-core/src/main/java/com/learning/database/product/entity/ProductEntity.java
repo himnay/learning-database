@@ -27,10 +27,8 @@ import java.math.BigDecimal;
  *
  * Soft Delete Pattern:
  *   @SQLDelete intercepts repo.deleteById(id) → runs UPDATE SET deleted=true instead
- *   @Filter    adds WHERE deleted=? only when explicitly enabled per Session
- *
- * Two Jackson serialization strategies are NOT needed here (no bidirectional relationship),
- * but see CustomerEntity / OrderEntity for @JsonManagedReference / @JsonBackReference example.
+ *   @Filter    adds WHERE deleted=? to queries, but only when enabled for the Session,
+ *              and never to a lookup by id: findById() also returns a deleted product
  */
 @Entity
 @Getter

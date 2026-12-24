@@ -57,7 +57,7 @@ public class TransactionController {
             case "read-uncommitted" -> transactionDemoService.readUncommittedExample().size();
             case "read-committed"   -> transactionDemoService.readCommittedExample().size();
             case "repeatable-read"  -> transactionDemoService.repeatableReadExample().size();
-            case "serializable"     -> { transactionDemoService.serializableExample(); yield -1; }
+            case "serializable"     -> transactionDemoService.serializableExample().size();
             default -> throw new IllegalArgumentException(
                     "use read-uncommitted|read-committed|repeatable-read|serializable");
         };

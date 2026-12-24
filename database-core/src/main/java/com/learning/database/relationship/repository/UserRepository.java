@@ -21,12 +21,12 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
 
     /**
      * Retrieves all users together with their associated address, using a
-     * {@code JOIN FETCH} on {@code u.address} so that both the {@link UserEntity}
+     * {@code LEFT JOIN FETCH} on {@code u.address} so that both the {@link UserEntity}
      * and its {@code OneToOne} address are loaded in a single query, avoiding
-     * an N+1 select problem.
+     * an N+1 select problem. LEFT keeps the users that have no address.
      *
      * @return the list of all {@link UserEntity} instances with their address eagerly fetched
      */
-    @Query("SELECT u FROM UserEntity u JOIN FETCH u.address")
+    @Query("SELECT u FROM UserEntity u LEFT JOIN FETCH u.address")
     java.util.List<UserEntity> findAllWithAddress();
 }

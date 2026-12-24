@@ -7,6 +7,7 @@ import com.learning.database.jdbc.service.JdbcDemoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -35,16 +36,16 @@ public class JdbcController {
         return jdbcDemoService.getEmployeesByDepartment();
     }
 
-    /** RowCallbackHandler — rows streamed to the app log, nothing held in memory. */
+    /** RowCallbackHandler — rows streamed to the app log, 50 in memory at a time. */
     @GetMapping("/employees/high-earners")
-    public Map<String, Object> highEarners(@RequestParam(defaultValue = "50000") double minSalary) {
+    public Map<String, Object> highEarners(@RequestParam(defaultValue = "50000") BigDecimal minSalary) {
         int rows = jdbcDemoService.printHighEarners(minSalary);
         return Map.of("rowsStreamed", rows, "note", "rows were streamed to the application log");
     }
 
     /** NamedParameterJdbcTemplate — :deptId / :minSalary named params. */
     @GetMapping("/employees/search")
-    public List<EmployeeRow> search(@RequestParam int deptId, @RequestParam double minSalary) {
+    public List<EmployeeRow> search(@RequestParam int deptId, @RequestParam BigDecimal minSalary) {
         return jdbcDemoService.findByDeptAndMinSalary(deptId, minSalary);
     }
 
@@ -63,7 +64,7 @@ public class JdbcController {
 
     /** batchUpdate via named params — body: { "1": 75000, "2": 82000 }. */
     @PutMapping("/employees/salaries")
-    public Map<String, Object> batchUpdateSalaries(@RequestBody Map<Integer, Double> empIdToSalary) {
+    public Map<String, Object> batchUpdateSalaries(@RequestBody Map<Integer, BigDecimal> empIdToSalary) {
         int[] result = jdbcDemoService.batchUpdateSalaries(empIdToSalary);
         return Map.of("updated", Arrays.stream(result).sum());
     }

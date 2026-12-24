@@ -48,7 +48,7 @@ public class RelationshipController {
 
     // ── @OneToOne: User ↔ Address ────────────────────────────────────────────
 
-    /** JOIN FETCH — user + address in one SQL join. */
+    /** LEFT JOIN FETCH — user + address in one SQL join, users without an address included. */
     @GetMapping("/users")
     public List<UserEntity> usersWithAddress() {
         return userRepository.findAllWithAddress();
@@ -90,8 +90,7 @@ public class RelationshipController {
                 OrderEntity order = new OrderEntity();
                 order.setProduct(newOrder.product());
                 order.setAmount(newOrder.amount());
-                order.setCustomer(customer);          // owning side (FK)
-                customer.getOrders().add(order);      // inverse side
+                customer.addOrder(order);             // sets the owning side (FK) and the inverse side
             }
         }
         return customerRepository.save(customer);     // cascades PERSIST to orders
@@ -130,10 +129,8 @@ public class RelationshipController {
                 .orElseThrow(() -> new NoSuchElementException("Student not found: " + studentId));
         CourseEntity course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new NoSuchElementException("Course not found: " + courseId));
-        if (student.getCourses().stream().noneMatch(c -> c.getId().equals(courseId))) {
-            student.getCourses().add(course);
-        }
-        return studentRepository.save(student);
+        student.getCourses().add(course);   // a Set: enrolling twice changes nothing
+        return student;                     // managed entity: the INSERT happens at commit
     }
 
     @GetMapping("/courses")
@@ -149,7 +146,7 @@ public class RelationshipController {
         return courseRepository.findByIdWithStudents(id).orElse(null);
     }
 
-    /** Aggregate over the join table: SIZE(c.students) per course. */
+    /** Aggregate over the join table: LEFT JOIN + COUNT per course. */
     @GetMapping("/courses/enrollments")
     public List<EnrollmentCount> enrollments() {
         return courseRepository.findCourseEnrollmentCounts().stream()

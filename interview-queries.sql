@@ -1,6 +1,6 @@
 -- ============================================================
 --  DB Interview Queries — PostgreSQL
---  Run these after: docker compose up -d && mvn spring-boot:run
+--  Run these after: docker compose up -d && mvn -pl database-core spring-boot:run
 -- ============================================================
 
 -- ============================================================
@@ -16,13 +16,11 @@ JOIN departments d ON e.dept_id = d.dept_id;
 SELECT d.dept_name, COUNT(*) AS num_employees
 FROM employees e
 JOIN departments d ON e.dept_id = d.dept_id
-GROUP BY d.dept_name
-HAVING COUNT(*) > 0;
+GROUP BY d.dept_name;
 
 -- Highest salary across all departments
 SELECT MAX(salary) AS highest_salary
-FROM employees
-JOIN departments d ON employees.dept_id = d.dept_id;
+FROM employees;
 
 -- Highest salary in each department
 SELECT d.dept_name, MAX(e.salary) AS highest_salary
@@ -89,10 +87,15 @@ WHERE dense_rnk = 2;   -- change 2 to any N
 -- ============================================================
 -- Q5: Nth highest salary — efficient way using index
 -- ============================================================
--- Oracle uses ROWNUM; PostgreSQL uses LIMIT
+-- The index was created in V3: idx_emp_test_salary_desc
 
--- Index already created in V3 migration: idx_emp_test_salary_desc
--- Query using LIMIT (PostgreSQL equivalent of Oracle ROWNUM approach)
+SELECT DISTINCT salary
+FROM emp_test
+ORDER BY salary DESC
+OFFSET 1 LIMIT 1;     -- OFFSET N - 1; no row if there is no Nth salary
+
+-- Older variant, derived from Oracle's ROWNUM. Trap: with fewer than N different
+-- salaries it returns the lowest one instead of nothing.
 SELECT MIN(salary) AS nth_highest_salary
 FROM (
     SELECT DISTINCT salary
@@ -124,7 +127,8 @@ ORDER BY name;
 -- ============================================================
 -- Q7: Swap two columns without a temp table
 -- ============================================================
--- PostgreSQL evaluates the RHS before updating, so this is safe
+-- PostgreSQL computes both right-hand sides from the old row (standard SQL).
+-- MySQL assigns from left to right, so there both columns would end up the same.
 
 UPDATE employees
 SET col_a = col_b,
@@ -180,5 +184,5 @@ GROUP BY restaurant
 HAVING COUNT(*) >= 4
    AND MIN(rating) >= 4;
 
--- Expected: Sushi Star (4 ratings, min=4), Pizza Palace (3 ❌ — only 3 ratings)
--- Note: Pizza Palace gets filtered out because COUNT(*) = 3 < 4
+-- Expected: Sushi Star (4 ratings, lowest 4)
+-- Pizza Palace has only good ratings, but just 3 of them

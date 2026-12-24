@@ -94,23 +94,24 @@ public class TransactionDemoService {
     }
 
     /**
-     * NESTED: Creates a savepoint inside the existing transaction.
-     * If this method fails, it rolls back only to the savepoint — the outer transaction can continue.
-     * If the outer transaction fails, nested is rolled back too.
+     * NESTED: Meant to create a savepoint inside the existing transaction, so that a failure
+     * here rolls back only to the savepoint and the outer transaction can continue.
      *
-     * Requires JDBC savepoint support (most RDBMS support it; JPA-only setups may not).
+     * Not with JPA: called inside a transaction, JpaTransactionManager throws
+     * NestedTransactionNotSupportedException, because rolling back to a savepoint would undo
+     * the rows but not Hibernate's cached entities. Works with JdbcTransactionManager.
+     * Without an outer transaction (as from the controller) NESTED behaves like REQUIRED.
      */
     @Transactional(propagation = Propagation.NESTED)
     public void nestedExample() {
-        // savepoint created here; rollback goes to this point, not the start of the outer tx
         employeeRepository.findBySalaryGreaterThan(new BigDecimal("50000"));
     }
 
     // ── Isolation Levels ────────────────────────────────────────────────────
 
     /**
-     * READ_UNCOMMITTED: Can read uncommitted data from other transactions ("dirty reads").
-     * Fastest but least safe. Almost never used in practice.
+     * READ_UNCOMMITTED: The SQL standard lets it read uncommitted data ("dirty reads").
+     * PostgreSQL never does: it treats this level exactly like READ_COMMITTED.
      *
      * Dirty read example: Tx B reads Tx A's updated salary before Tx A commits.
      * If Tx A rolls back, Tx B has read data that never existed.
@@ -134,10 +135,12 @@ public class TransactionDemoService {
 
     /**
      * REPEATABLE_READ: Guarantees same data if you read the same row multiple times.
-     * Prevents dirty + non-repeatable reads. Can still have phantom reads.
+     * Prevents dirty + non-repeatable reads. The standard still allows phantom reads:
+     * a query for "salary > 80000" returns 3 rows, then another transaction inserts a new
+     * high earner, and a re-run of the same query returns 4 rows.
      *
-     * Phantom read: a query for "salary > 80000" returns 3 rows, then another
-     * transaction inserts a new high earner, and a re-run of the same query returns 4 rows.
+     * PostgreSQL prevents those too, because the whole transaction reads one snapshot.
+     * If it updates a row that changed after the snapshot, it fails with SQLSTATE 40001.
      */
     @Transactional(isolation = Isolation.REPEATABLE_READ, readOnly = true)
     public List<EmployeeEntity> repeatableReadExample() {
@@ -146,11 +149,12 @@ public class TransactionDemoService {
 
     /**
      * SERIALIZABLE: Full isolation — transactions appear to execute one after another.
-     * Prevents all anomalies. Slowest — uses range locks or conflict detection.
+     * Prevents all anomalies. PostgreSQL detects conflicts instead of blocking and aborts one
+     * of the transactions with SQLSTATE 40001, so callers must be ready to retry.
      */
     @Transactional(isolation = Isolation.SERIALIZABLE)
-    public void serializableExample() {
-        employeeRepository.findAll();
+    public List<EmployeeEntity> serializableExample() {
+        return employeeRepository.findAll();
     }
 
     // ── rollbackFor / noRollbackFor ──────────────────────────────────────────

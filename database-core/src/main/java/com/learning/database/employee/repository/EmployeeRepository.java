@@ -111,10 +111,11 @@ public interface EmployeeRepository
      * PESSIMISTIC_WRITE → SELECT ... FOR NO KEY UPDATE on PostgreSQL (Hibernate 7's dialect; FOR UPDATE elsewhere).
      * The weaker PostgreSQL row lock still blocks other writers and lockers, but not the
      * FOR KEY SHARE taken by foreign-key checks, so inserting a row that references this one doesn't wait.
-     * Locks the row until the transaction commits.
+     * Locks the row until the transaction ends. Called without a transaction it fails
+     * ("No active transaction"), and so does every other @Lock query here.
      * Use when two concurrent transactions might both read then update the same row.
-     * Compare with @Version (optimistic locking) — optimistic fails at commit time,
-     * pessimistic fails at read time (waits or throws immediately).
+     * Compare with @Version (optimistic locking): that never waits, but fails when the second
+     * transaction writes. The pessimistic lock makes the second transaction wait at the read.
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM EmployeeEntity e WHERE e.empId = :id")
@@ -122,7 +123,7 @@ public interface EmployeeRepository
 
     /**
      * PESSIMISTIC_READ → SELECT ... FOR SHARE
-     * Multiple readers can hold this lock simultaneously. Writers are blocked.
+     * Several transactions can hold this lock at once. Writers have to wait for all of them.
      */
     @Lock(LockModeType.PESSIMISTIC_READ)
     @Query("SELECT e FROM EmployeeEntity e WHERE e.empId = :id")
@@ -144,12 +145,17 @@ public interface EmployeeRepository
      * @Transactional is required — Spring Data repositories are not transactional by default
      * for write operations triggered via @Query.
      *
-     * clearAutomatically = true: clears the first-level cache after the bulk operation so
-     * subsequent findById calls see the updated data, not stale cached values.
+     * clearAutomatically = true: empties the persistence context after the bulk statement, so
+     * a later findById reads the new values instead of returning the stale cached entity.
+     * flushAutomatically = true: writes pending entity changes first. Without it, clearing
+     * silently throws away changes to other entities that had not been flushed yet.
+     *
+     * UPDATE VERSIONED (HQL): also increments @Version. A plain bulk UPDATE leaves it alone,
+     * and then a stale entity saved later passes the version check and undoes the raise.
      */
     @Transactional
-    @Modifying(clearAutomatically = true)
-    @Query("UPDATE EmployeeEntity e SET e.salary = e.salary * :multiplier WHERE e.department.deptId = :deptId")
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE VERSIONED EmployeeEntity e SET e.salary = e.salary * :multiplier WHERE e.department.deptId = :deptId")
     int updateSalaryByDepartment(@Param("deptId") Integer deptId, @Param("multiplier") BigDecimal multiplier);
 
     /**
@@ -160,8 +166,8 @@ public interface EmployeeRepository
      * @return number of rows affected (0 or 1)
      */
     @Transactional
-    @Modifying(clearAutomatically = true)
-    @Query("UPDATE EmployeeEntity e SET e.email = :email WHERE e.empId = :id")
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE VERSIONED EmployeeEntity e SET e.email = :email WHERE e.empId = :id")
     int updateEmail(@Param("id") Integer id, @Param("email") String email);
 
     /**
@@ -232,9 +238,10 @@ public interface EmployeeRepository
      *   → Database must scan + skip 1000 rows on every page. O(N) cost per page.
      *
      * Keyset pagination: SELECT * FROM employees WHERE salary < :lastSeenSalary ORDER BY salary DESC LIMIT 10
-     *   → With an index on the sort keys (salary, emp_id) the database seeks straight to the
-     *     cursor, so the cost per page does not grow with depth (this demo table has no such index).
+     *   → With an index on (salary DESC, emp_id) the database can start reading at the cursor.
      *   Spring Data appends the id as a tie-breaker: WHERE salary < ? OR (salary = ? AND emp_id > ?).
+     *   PostgreSQL can't seek with that OR: it still walks the index from the start and filters.
+     *   Adding "AND salary <= ?" to a hand-written query makes it seek (README, Paging).
      *
      * Usage:
      *   Window<EmployeeEntity> first  = repo.findTop10By(ScrollPosition.keyset(), sort);

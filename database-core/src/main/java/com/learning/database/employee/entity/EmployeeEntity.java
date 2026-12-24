@@ -63,7 +63,8 @@ public class EmployeeEntity {
      * UPDATE/DELETE it issues for this entity and bumps the value; a zero row count means a
      * concurrent writer got there first ({@code OptimisticLockException}).
      * {@code @Lock(OPTIMISTIC)} additionally re-reads the version at commit, even for rows
-     * that were only read. JPQL bulk updates ({@code @Modifying}) bypass it.
+     * that were only read. Bulk updates must bump the version themselves: JPQL with
+     * {@code UPDATE VERSIONED}, plain SQL with {@code version = version + 1}.
      */
     @Version
     private Long version;
