@@ -38,3 +38,13 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
     validate-on-migrate: true         # fail fast if migration checksums don't match
+
+logging:
+  file:
+    name: ${LOG_DIR:logs}/database-core.log
+  structured:
+    format:
+      file: logstash   # JSON in the file, for Splunk; the console keeps normal text
+    json:
+      add:
+        service: database-core   # to search by application in Splunk

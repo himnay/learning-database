@@ -20,3 +20,13 @@ spring:
     create-schemas: true
     baseline-on-migrate: true
     validate-on-migrate: true
+
+logging:
+  file:
+    name: ${LOG_DIR:logs}/database-graph.log
+  structured:
+    format:
+      file: logstash   # JSON in the file, for Splunk; the console keeps normal text
+    json:
+      add:
+        service: database-graph   # to search by application in Splunk
