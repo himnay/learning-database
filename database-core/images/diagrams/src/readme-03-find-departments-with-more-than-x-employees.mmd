@@ -1,0 +1,11 @@
+flowchart TD
+    A["1. FROM / JOIN<br/>build the rows"] --> B["2. WHERE<br/>filter rows, no aggregates yet"]
+    B --> C["3. GROUP BY<br/>collapse rows into groups"]
+    C --> D["4. HAVING<br/>filter groups, aggregates allowed"]
+    D --> F["5. SELECT<br/>compute columns, aliases and window functions"]
+    F --> G["6. DISTINCT"]
+    G --> H["7. ORDER BY<br/>may use the aliases"]
+    H --> I["8. LIMIT / OFFSET"]
+
+    style B fill:#7a3b3b,color:#fff
+    style D fill:#3b6b3b,color:#fff

@@ -1,0 +1,11 @@
+sequenceDiagram
+    participant A as Transaction A
+    participant DB as PostgreSQL
+    participant B as Transaction B
+
+    A->>DB: SELECT salary of employee 5
+    DB-->>A: 50000
+    B->>DB: UPDATE salary to 60000, COMMIT
+    A->>DB: SELECT salary of employee 5
+    DB-->>A: READ COMMITTED: 60000 (non-repeatable read)
+    Note over A,DB: with REPEATABLE READ, A would read 50000 again

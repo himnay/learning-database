@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant App
+    participant Hib as Hibernate
+    participant DB as PostgreSQL
+
+    App->>Hib: departmentRepository.findAll()
+    Hib->>DB: SELECT … FROM departments
+    DB-->>Hib: 4 rows
+    Hib-->>App: 4 departments, employees not loaded
+    loop for each of the 4 departments
+        App->>Hib: getEmployees().size()
+        Hib->>DB: SELECT … FROM employees WHERE dept_id = ?
+        DB-->>Hib: its employees
+        Hib-->>App: the size
+    end
+    Note over App,DB: 1 + 4 = 5 queries. With 1,000 departments: 1,001

@@ -64,21 +64,7 @@ The tables live in the `public` schema of the shared `learningdb` database. Noth
 
 ### <span style="color:hsl(122,80%,58%)">Architecture at a glance</span>
 
-```mermaid
-flowchart TB
-    subgraph App["Spring Boot application"]
-        direction TB
-        CTRL["Controllers"] --> SVC["Services<br/>(transactions)"]
-        CTRL --> REPO
-        SVC --> REPO["Spring Data repositories"]
-        REPO --> HIB["Hibernate<br/>(entities, dirty checking, SQL)"]
-        SVC --> JDBC["JdbcTemplate<br/>(your own SQL)"]
-    end
-    HIB --> POOL["HikariCP connection pool"]
-    JDBC --> POOL
-    POOL --> DB[("PostgreSQL")]
-    FLY["Flyway"] -. "once, before the app accepts requests" .-> DB
-```
+<img src="images/diagrams/readme-01-architecture-at-a-glance.jpg" width="766" alt="Architecture at a glance">
 
 A simple read goes from the controller straight to a repository. Where several steps belong together, a service with a transaction stands in between. Hibernate turns the repository call into SQL. `JdbcTemplate` is the shorter road for SQL you write yourself. Both borrow their connections from the same pool.
 
@@ -177,13 +163,7 @@ The application never creates tables itself, and neither do you. Every change to
 
 On each start, before the application accepts requests, Flyway does this:
 
-```mermaid
-flowchart LR
-    START(["App starts"]) --> CHECK{"Applied files<br/>unchanged?"}
-    CHECK -- "no" --> FAIL["Stop:<br/>startup fails"]
-    CHECK -- "yes" --> RUN["Run the missing files<br/>in order, record each"]
-    RUN --> DONE(["App accepts requests"])
-```
+<img src="images/diagrams/readme-02-flyway-migrations.jpg" width="1000" alt="Flyway Migrations">
 
 It records each file with a checksum in the table `flyway_schema_history`. The checksum is why **an applied migration must never be edited**, not even its comments. You correct a mistake with a new migration. V12 and V15 do exactly that.
 
@@ -249,19 +229,7 @@ The counts are Engineering 4, Marketing 2, Sales 3 and HR 1. A department withou
 
 This needs `HAVING`, not `WHERE`. The reason is the order in which a query is evaluated, which is not the order in which you write it:
 
-```mermaid
-flowchart TD
-    A["1. FROM / JOIN<br/>build the rows"] --> B["2. WHERE<br/>filter rows, no aggregates yet"]
-    B --> C["3. GROUP BY<br/>collapse rows into groups"]
-    C --> D["4. HAVING<br/>filter groups, aggregates allowed"]
-    D --> F["5. SELECT<br/>compute columns, aliases and window functions"]
-    F --> G["6. DISTINCT"]
-    G --> H["7. ORDER BY<br/>may use the aliases"]
-    H --> I["8. LIMIT / OFFSET"]
-
-    style B fill:#7a3b3b,color:#fff
-    style D fill:#3b6b3b,color:#fff
-```
+<img src="images/diagrams/readme-03-find-departments-with-more-than-x-employees.jpg" width="360" alt="Find Departments with More Than X Employees">
 
 `WHERE` runs before the rows are grouped, so there is no count to compare yet. `HAVING` runs after:
 
@@ -648,15 +616,7 @@ repository.findById(new OrderItemId(1L, "LAP-001"));
 
 Java has class hierarchies, a relational database has only tables. JPA offers four ways to store one in the other, and this module has an example of each. Two questions decide between them:
 
-```mermaid
-flowchart TD
-    Q1{"Do you ever query<br/>the parent type?<br/>(e.g. all vehicles)"}
-    Q1 -- "No" --> MS["@MappedSuperclass<br/>(DeviceBase: Computer, MobilePhone)"]
-    Q1 -- "Yes" --> Q2{"How many columns are<br/>specific to a subclass?"}
-    Q2 -- "Few, NULLs are fine" --> ST["SINGLE_TABLE<br/>(Vehicle: Car, Motorcycle)"]
-    Q2 -- "Many, or they must be NOT NULL" --> JN["JOINED<br/>(Payment: CreditCard, BankTransfer)"]
-    Q2 -. "rarely the right answer" .-> TPC["TABLE_PER_CLASS<br/>(Animal: Dog, Cat)"]
-```
+<img src="images/diagrams/readme-04-inheritance.jpg" width="859" alt="Inheritance">
 
 | Strategy | Tables | A query for the parent type | Subclass columns `NOT NULL`? |
 |---|---|---|---|
@@ -843,24 +803,7 @@ for (DepartmentEntity d : departments) {
 }
 ```
 
-```mermaid
-sequenceDiagram
-    participant App
-    participant Hib as Hibernate
-    participant DB as PostgreSQL
-
-    App->>Hib: departmentRepository.findAll()
-    Hib->>DB: SELECT … FROM departments
-    DB-->>Hib: 4 rows
-    Hib-->>App: 4 departments, employees not loaded
-    loop for each of the 4 departments
-        App->>Hib: getEmployees().size()
-        Hib->>DB: SELECT … FROM employees WHERE dept_id = ?
-        DB-->>Hib: its employees
-        Hib-->>App: the size
-    end
-    Note over App,DB: 1 + 4 = 5 queries. With 1,000 departments: 1,001
-```
+<img src="images/diagrams/readme-05-fetching-and-the-n-1-problem.jpg" width="1000" alt="Fetching and the N+1 problem">
 
 There are four remedies. The first two load everything in one query, so there is nothing lazy left to load.
 
@@ -1253,24 +1196,7 @@ public void giveRaiseWithAudit(Integer deptId, BigDecimal multiplier) {
 public void log(String message) { ... }
 ```
 
-```mermaid
-sequenceDiagram
-    participant S as giveRaiseWithAudit()
-    participant A as AuditLogService.log()
-    participant DB as PostgreSQL
-
-    S->>DB: BEGIN (transaction 1)
-    S->>DB: UPDATE salaries
-    S->>A: log(...)
-    Note over S,A: transaction 1 is paused
-    A->>DB: BEGIN (transaction 2, on a second connection)
-    A->>DB: INSERT audit entry
-    A->>DB: COMMIT (transaction 2)
-    A-->>S: transaction 1 continues
-    Note over S: something fails
-    S->>DB: ROLLBACK (transaction 1)
-    Note over DB: the raise is undone,<br/>the audit entry stays
-```
+<img src="images/diagrams/readme-06-propagation-is-there-already-a-transaction.jpg" width="1000" alt="Propagation: is there already a transaction?">
 
 The diagram shows a real audit table. The demo's `log()` only writes a line to the application log.
 
@@ -1286,19 +1212,7 @@ If nobody else used the database, a transaction would never be surprised. The SQ
 - **Non-repeatable read:** you read a row twice and get two different values, because someone committed a change in between.
 - **Phantom read:** you run a query twice and get different *rows*, because someone inserted or deleted some in between.
 
-```mermaid
-sequenceDiagram
-    participant A as Transaction A
-    participant DB as PostgreSQL
-    participant B as Transaction B
-
-    A->>DB: SELECT salary of employee 5
-    DB-->>A: 50000
-    B->>DB: UPDATE salary to 60000, COMMIT
-    A->>DB: SELECT salary of employee 5
-    DB-->>A: READ COMMITTED: 60000 (non-repeatable read)
-    Note over A,DB: with REPEATABLE READ, A would read 50000 again
-```
+<img src="images/diagrams/readme-07-isolation-what-may-it-see-of-others.jpg" width="1000" alt="Isolation: what may it see of others?">
 
 The isolation level decides which of them you accept. The standard only sets a minimum, and **PostgreSQL is stricter than it has to be**:
 
@@ -1349,18 +1263,7 @@ An application can also use the flag to send such transactions to a read replica
 
 Even with transactions, two people can overwrite each other's work. Employee 5 earns 50,000 and is to get two raises:
 
-```mermaid
-sequenceDiagram
-    participant A as Transaction A (+1000)
-    participant DB as employee 5
-    participant B as Transaction B (+2000)
-
-    A->>DB: read salary: 50000
-    B->>DB: read salary: 50000
-    A->>DB: write 51000, COMMIT
-    B->>DB: write 52000, COMMIT
-    Note over DB: 52000 instead of 53000:<br/>A's raise is lost
-```
+<img src="images/diagrams/readme-08-locking.jpg" width="817" alt="Locking">
 
 This is a **lost update**, and no error appears anywhere. PostgreSQL's default level `READ_COMMITTED` allows it. There are two ways to prevent it. The *optimistic* one assumes that collisions are rare and only checks for them. The *pessimistic* one makes the others wait.
 
@@ -1375,20 +1278,7 @@ private Long version;
 
 Every `UPDATE` now says which version it is based on. If someone else was faster, that version is gone and the statement finds no row:
 
-```mermaid
-sequenceDiagram
-    participant A as Transaction A
-    participant DB as employee 5
-    participant B as Transaction B
-
-    A->>DB: read salary 50000, version 3
-    B->>DB: read salary 50000, version 3
-    A->>DB: UPDATE … SET salary=51000, version=4 WHERE emp_id=5 AND version=3
-    DB-->>A: 1 row, COMMIT
-    B->>DB: UPDATE … SET salary=52000, version=4 WHERE emp_id=5 AND version=3
-    DB-->>B: 0 rows
-    Note over B: exception, rollback
-```
+<img src="images/diagrams/readme-09-optimistic-check-before-writing.jpg" width="1000" alt="Optimistic: check before writing">
 
 Hibernate reports the 0 rows as an exception, which reaches your code as Spring's `OptimisticLockingFailureException`. The loser has to read the row again and decide anew. This application answers with `409 Conflict`.
 
@@ -1406,21 +1296,7 @@ Here the row is locked at the moment you read it:
 Optional<EmployeeEntity> findByIdForUpdate(@Param("id") Integer id);
 ```
 
-```mermaid
-sequenceDiagram
-    participant A as Transaction A
-    participant DB as employee 5
-    participant B as Transaction B
-
-    A->>DB: SELECT … FOR NO KEY UPDATE
-    DB-->>A: 50000, row is locked
-    B->>DB: SELECT … FOR NO KEY UPDATE
-    Note over B,DB: B has to wait
-    A->>DB: UPDATE salary to 51000, COMMIT
-    DB-->>B: 51000, now locked for B
-    B->>DB: UPDATE salary to 53000, COMMIT
-    Note over DB: 53000: both raises count
-```
+<img src="images/diagrams/readme-10-pessimistic-make-the-others-wait.jpg" width="966" alt="Pessimistic: make the others wait">
 
 A lock lives as long as its transaction. Outside of one, Hibernate refuses the query ("No active transaction"). That is why `EmployeeService` wraps these methods. An ordinary `SELECT` doesn't wait: it reads the last committed value.
 
@@ -1592,25 +1468,7 @@ Put `@Transactional` on such a method. Without it, a failure in the middle leave
 
 Opening a connection to PostgreSQL is slow compared to a simple query: there is a network handshake, a login, and the server starts a new process for it. A **pool** opens a few connections once and lends them out. Spring Boot uses **HikariCP** for that.
 
-```mermaid
-sequenceDiagram
-    participant R as Request thread
-    participant P as HikariCP
-    participant DB as PostgreSQL
-
-    R->>P: getConnection()
-    alt a connection is idle
-        P-->>R: lend it
-    else fewer than 10 are open
-        P->>DB: connect and log in
-        P-->>R: lend the new one
-    else all 10 are in use
-        Note over R,P: wait up to 20 s, then exception
-    end
-    R->>DB: run the transaction
-    R->>P: close()
-    Note over P: the connection stays open<br/>for the next request
-```
+<img src="images/diagrams/readme-11-the-connection-pool.jpg" width="730" alt="The connection pool">
 
 `close()` on a pooled connection only gives it back. The settings from `application.yml`:
 
@@ -1642,97 +1500,13 @@ This is what the [migrations](#3-flyway-migrations) create, grouped by what each
 
 #### <span style="color:hsl(92,80%,58%)">Tables for the interview problems (V1–V5)</span>
 
-```mermaid
-erDiagram
-    DEPARTMENTS |o--o{ EMPLOYEES : "dept_id"
-    DEPARTMENTS {
-        int dept_id PK
-        varchar dept_name
-    }
-    EMPLOYEES {
-        int emp_id PK
-        varchar first_name
-        varchar last_name
-        varchar email
-        numeric salary
-        varchar col_a "Q7"
-        varchar col_b "Q7"
-        int dept_id FK
-        bigint version "V14, optimistic lock"
-    }
-    EMP_TEST {
-        varchar emp_name
-        numeric salary "indexed, Q5"
-    }
-    SCORES {
-        int id PK
-        varchar name
-        varchar subject
-        int score
-    }
-    DELIVERIES {
-        int order_id PK
-        varchar restaurant
-        numeric amount
-        int rating
-    }
-```
+<img src="images/diagrams/readme-12-tables-for-the-interview-problems-v1-v5.jpg" width="1000" alt="Tables for the interview problems (V1–V5)">
 
 `emp_test`, `scores` and `deliveries` each hold the data for one kind of problem and refer to nothing. `departments` and `employees` are also mapped as entities and appear in most of section 5.
 
 #### <span style="color:hsl(229,80%,58%)">Tables for the relationships (V6, V8)</span>
 
-```mermaid
-erDiagram
-    JPA_USER     |o--o| JPA_ADDRESS        : "address_id (1:1)"
-    JPA_CUSTOMER |o--o{ JPA_ORDER          : "customer_id (1:N)"
-    JPA_ORDER    ||--o{ JPA_ORDER_ITEM     : "order_id"
-    JPA_STUDENT  ||--o{ JPA_STUDENT_COURSE : "student_id (N:M)"
-    JPA_COURSE   ||--o{ JPA_STUDENT_COURSE : "course_id (N:M)"
-    JPA_USER {
-        bigint id PK
-        varchar name
-        varchar email
-        bigint address_id FK "unique"
-    }
-    JPA_ADDRESS {
-        bigint id PK
-        varchar street
-        varchar city
-        varchar zip
-    }
-    JPA_CUSTOMER {
-        bigint id PK
-        varchar name
-        varchar email
-    }
-    JPA_ORDER {
-        bigint id PK
-        varchar product
-        numeric amount
-        bigint customer_id FK
-    }
-    JPA_ORDER_ITEM {
-        bigint order_id PK, FK
-        varchar product_code PK
-        int quantity
-        numeric price
-    }
-    JPA_STUDENT {
-        bigint id PK
-        varchar name
-        varchar email
-    }
-    JPA_STUDENT_COURSE {
-        bigint student_id PK, FK
-        bigint course_id PK, FK
-    }
-    JPA_COURSE {
-        bigint id PK
-        varchar title
-        varchar description
-    }
-```
+<img src="images/diagrams/readme-13-tables-for-the-relationships-v6-v8.jpg" width="1000" alt="Tables for the relationships (V6, V8)">
 
 #### <span style="color:hsl(7,80%,58%)">Tables for the inheritance strategies (V7)</span>
 
@@ -1740,34 +1514,7 @@ erDiagram
 
 #### <span style="color:hsl(144,80%,58%)">Tables for soft delete, auditing and converters (V8–V11)</span>
 
-```mermaid
-erDiagram
-    PRODUCT {
-        bigint id PK
-        varchar name "unique, for the upsert"
-        numeric price
-        varchar category
-        varchar priority "low, normal, high"
-        boolean deleted "@Filter"
-        varchar created_by
-        timestamp created_date
-        varchar last_modified_by
-        timestamp last_modified_date
-        bigint version "optimistic lock"
-    }
-    STOCK_ITEM {
-        bigint id PK
-        varchar name
-        int stock
-        boolean deleted "@SQLRestriction"
-    }
-    NOTE {
-        bigint id PK
-        varchar title
-        text content
-        boolean deleted "@SoftDelete"
-    }
-```
+<img src="images/diagrams/readme-14-tables-for-soft-delete-auditing-and-converters.jpg" width="1000" alt="Tables for soft delete, auditing and converters (V8–V11)">
 
 ---
 

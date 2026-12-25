@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant R as Request thread
+    participant P as HikariCP
+    participant DB as PostgreSQL
+
+    R->>P: getConnection()
+    alt a connection is idle
+        P-->>R: lend it
+    else fewer than 10 are open
+        P->>DB: connect and log in
+        P-->>R: lend the new one
+    else all 10 are in use
+        Note over R,P: wait up to 20 s, then exception
+    end
+    R->>DB: run the transaction
+    R->>P: close()
+    Note over P: the connection stays open<br/>for the next request

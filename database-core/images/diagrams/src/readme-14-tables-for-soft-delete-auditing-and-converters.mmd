@@ -1,0 +1,26 @@
+erDiagram
+    PRODUCT {
+        bigint id PK
+        varchar name "unique, for the upsert"
+        numeric price
+        varchar category
+        varchar priority "low, normal, high"
+        boolean deleted "@Filter"
+        varchar created_by
+        timestamp created_date
+        varchar last_modified_by
+        timestamp last_modified_date
+        bigint version "optimistic lock"
+    }
+    STOCK_ITEM {
+        bigint id PK
+        varchar name
+        int stock
+        boolean deleted "@SQLRestriction"
+    }
+    NOTE {
+        bigint id PK
+        varchar title
+        text content
+        boolean deleted "@SoftDelete"
+    }

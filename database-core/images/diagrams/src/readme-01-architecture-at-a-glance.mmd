@@ -1,0 +1,13 @@
+flowchart TB
+    subgraph App["Spring Boot application"]
+        direction TB
+        CTRL["Controllers"] --> SVC["Services<br/>(transactions)"]
+        CTRL --> REPO
+        SVC --> REPO["Spring Data repositories"]
+        REPO --> HIB["Hibernate<br/>(entities, dirty checking, SQL)"]
+        SVC --> JDBC["JdbcTemplate<br/>(your own SQL)"]
+    end
+    HIB --> POOL["HikariCP connection pool"]
+    JDBC --> POOL
+    POOL --> DB[("PostgreSQL")]
+    FLY["Flyway"] -. "once, before the app accepts requests" .-> DB

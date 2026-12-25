@@ -1,0 +1,49 @@
+erDiagram
+    JPA_USER     |o--o| JPA_ADDRESS        : "address_id (1:1)"
+    JPA_CUSTOMER |o--o{ JPA_ORDER          : "customer_id (1:N)"
+    JPA_ORDER    ||--o{ JPA_ORDER_ITEM     : "order_id"
+    JPA_STUDENT  ||--o{ JPA_STUDENT_COURSE : "student_id (N:M)"
+    JPA_COURSE   ||--o{ JPA_STUDENT_COURSE : "course_id (N:M)"
+    JPA_USER {
+        bigint id PK
+        varchar name
+        varchar email
+        bigint address_id FK "unique"
+    }
+    JPA_ADDRESS {
+        bigint id PK
+        varchar street
+        varchar city
+        varchar zip
+    }
+    JPA_CUSTOMER {
+        bigint id PK
+        varchar name
+        varchar email
+    }
+    JPA_ORDER {
+        bigint id PK
+        varchar product
+        numeric amount
+        bigint customer_id FK
+    }
+    JPA_ORDER_ITEM {
+        bigint order_id PK, FK
+        varchar product_code PK
+        int quantity
+        numeric price
+    }
+    JPA_STUDENT {
+        bigint id PK
+        varchar name
+        varchar email
+    }
+    JPA_STUDENT_COURSE {
+        bigint student_id PK, FK
+        bigint course_id PK, FK
+    }
+    JPA_COURSE {
+        bigint id PK
+        varchar title
+        varchar description
+    }

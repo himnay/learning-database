@@ -1,0 +1,16 @@
+sequenceDiagram
+    participant S as giveRaiseWithAudit()
+    participant A as AuditLogService.log()
+    participant DB as PostgreSQL
+
+    S->>DB: BEGIN (transaction 1)
+    S->>DB: UPDATE salaries
+    S->>A: log(...)
+    Note over S,A: transaction 1 is paused
+    A->>DB: BEGIN (transaction 2, on a second connection)
+    A->>DB: INSERT audit entry
+    A->>DB: COMMIT (transaction 2)
+    A-->>S: transaction 1 continues
+    Note over S: something fails
+    S->>DB: ROLLBACK (transaction 1)
+    Note over DB: the raise is undone,<br/>the audit entry stays

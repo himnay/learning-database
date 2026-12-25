@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant A as Transaction A
+    participant DB as employee 5
+    participant B as Transaction B
+
+    A->>DB: SELECT … FOR NO KEY UPDATE
+    DB-->>A: 50000, row is locked
+    B->>DB: SELECT … FOR NO KEY UPDATE
+    Note over B,DB: B has to wait
+    A->>DB: UPDATE salary to 51000, COMMIT
+    DB-->>B: 51000, now locked for B
+    B->>DB: UPDATE salary to 53000, COMMIT
+    Note over DB: 53000: both raises count

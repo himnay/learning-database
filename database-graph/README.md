@@ -136,18 +136,7 @@ CREATE PROPERTY GRAPH social
 
 Read it like a contract: all rows in `person` are vertices labelled `person`, exposing four columns as properties. Rows in `knows` are directed edges from `person(a)` to `person(b)`, exposing `since`. With the seed data from V1, the graph looks like this (edge labels are `since`):
 
-```mermaid
-flowchart LR
-    A((Alice)) -- "2018" --> B((Bob))
-    B -- "2019" --> A
-    A -- "2020" --> C((Carol))
-    B -- "2020" --> C
-    C -- "2021" --> B
-    C -- "2021" --> D((Dan))
-    D -- "2022" --> E((Eve))
-    E -- "2019" --> F((Frank))
-    F -- "2023" --> A
-```
+<img src="images/diagrams/readme-01-defining-a-property-graph.jpg" width="1000" alt="Defining a Property Graph">
 
 Full syntax (from `\h CREATE PROPERTY GRAPH`):
 

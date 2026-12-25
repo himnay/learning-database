@@ -1,0 +1,13 @@
+%%{init:{'sequence':{'wrap':true,'width':272,'actorMargin':20}}}%%
+sequenceDiagram
+    participant A as Transaction A
+    participant DB as employee 5
+    participant B as Transaction B
+
+    A->>DB: read salary 50000, version 3
+    B->>DB: read salary 50000, version 3
+    A->>DB: UPDATE … SET salary=51000, version=4 WHERE emp_id=5 AND version=3
+    DB-->>A: 1 row, COMMIT
+    B->>DB: UPDATE … SET salary=52000, version=4 WHERE emp_id=5 AND version=3
+    DB-->>B: 0 rows
+    Note over B: exception, rollback

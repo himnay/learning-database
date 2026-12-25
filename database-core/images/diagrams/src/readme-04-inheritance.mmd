@@ -1,0 +1,7 @@
+flowchart TD
+    Q1{"Do you ever query<br/>the parent type?<br/>(e.g. all vehicles)"}
+    Q1 -- "No" --> MS["@MappedSuperclass<br/>(DeviceBase: Computer, MobilePhone)"]
+    Q1 -- "Yes" --> Q2{"How many columns are<br/>specific to a subclass?"}
+    Q2 -- "Few, NULLs are fine" --> ST["SINGLE_TABLE<br/>(Vehicle: Car, Motorcycle)"]
+    Q2 -- "Many, or they must be NOT NULL" --> JN["JOINED<br/>(Payment: CreditCard, BankTransfer)"]
+    Q2 -. "rarely the right answer" .-> TPC["TABLE_PER_CLASS<br/>(Animal: Dog, Cat)"]

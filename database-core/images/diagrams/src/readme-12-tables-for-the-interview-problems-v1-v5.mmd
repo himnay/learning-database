@@ -1,0 +1,33 @@
+erDiagram
+    DEPARTMENTS |o--o{ EMPLOYEES : "dept_id"
+    DEPARTMENTS {
+        int dept_id PK
+        varchar dept_name
+    }
+    EMPLOYEES {
+        int emp_id PK
+        varchar first_name
+        varchar last_name
+        varchar email
+        numeric salary
+        varchar col_a "Q7"
+        varchar col_b "Q7"
+        int dept_id FK
+        bigint version "V14, optimistic lock"
+    }
+    EMP_TEST {
+        varchar emp_name
+        numeric salary "indexed, Q5"
+    }
+    SCORES {
+        int id PK
+        varchar name
+        varchar subject
+        int score
+    }
+    DELIVERIES {
+        int order_id PK
+        varchar restaurant
+        numeric amount
+        int rating
+    }

@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant A as Transaction A (+1000)
+    participant DB as employee 5
+    participant B as Transaction B (+2000)
+
+    A->>DB: read salary: 50000
+    B->>DB: read salary: 50000
+    A->>DB: write 51000, COMMIT
+    B->>DB: write 52000, COMMIT
+    Note over DB: 52000 instead of 53000:<br/>A's raise is lost
