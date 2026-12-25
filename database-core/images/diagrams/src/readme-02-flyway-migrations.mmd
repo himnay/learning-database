@@ -1,5 +1,5 @@
 flowchart LR
-    START(["App starts"]) --> CHECK{"Applied files<br/>unchanged?"}
-    CHECK -- "no" --> FAIL["Stop:<br/>startup fails"]
-    CHECK -- "yes" --> RUN["Run the missing files<br/>in order, record each"]
-    RUN --> DONE(["App accepts requests"])
+    START(["App starts"]) -->|"1"| CHECK{"Applied files<br/>unchanged?"}
+    CHECK -->|"2. no"| FAIL["Stop:<br/>startup fails"]
+    CHECK -->|"2. yes"| RUN["Run the missing files<br/>in order, record each"]
+    RUN -->|"3"| DONE(["App accepts requests"])

@@ -64,7 +64,7 @@ The tables live in the `public` schema of the shared `learningdb` database. Noth
 
 ### <span style="color:hsl(122,80%,58%)">Architecture at a glance</span>
 
-<img src="images/diagrams/readme-01-architecture-at-a-glance.jpg" width="766" alt="Architecture at a glance">
+<img src="images/diagrams/readme-01-architecture-at-a-glance.jpg" width="612" alt="Architecture at a glance">
 
 A simple read goes from the controller straight to a repository. Where several steps belong together, a service with a transaction stands in between. Hibernate turns the repository call into SQL. `JdbcTemplate` is the shorter road for SQL you write yourself. Both borrow their connections from the same pool.
 
