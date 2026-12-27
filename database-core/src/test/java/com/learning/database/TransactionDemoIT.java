@@ -26,7 +26,7 @@ class TransactionDemoIT {
 
     @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19beta3");
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19");
 
     @Autowired
     TransactionDemoService demo;

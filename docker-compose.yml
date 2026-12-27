@@ -1,18 +1,39 @@
 
+# Both databases: jdbc:postgresql://localhost:5432/postgres (admin / admin), so run one of them at a time.
 services:
+  # ── for database-core ── docker compose up -d
   postgres:
-    image: postgres:19beta3  # pinned: 19beta4 dropped SQL/PGQ (CREATE PROPERTY GRAPH / GRAPH_TABLE), which database-graph needs
+    image: postgres:19
     container_name: learning-db-postgres
     environment:
-      POSTGRES_DB: learningdb
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
     ports:
-      - "5433:5432"   # host 5433: llm-postgres owns host 5432
+      - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql   # PG18+: mount the parent dir (versioned subdir layout)
+      - postgres19_data:/var/lib/postgresql   # PG18+: mount the parent dir (versioned subdir layout)
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d learningdb"]
+      test: ["CMD-SHELL", "pg_isready -U admin -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── for database-graph ── docker compose stop postgres && docker compose up -d postgres-graph
+  postgres-graph:
+    image: postgres:19beta3  # pinned: 19beta4 dropped SQL/PGQ (CREATE PROPERTY GRAPH / GRAPH_TABLE)
+    container_name: learning-db-postgres-graph
+    profiles: [graph]        # same port as postgres, so a plain "docker compose up" leaves it out
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_graph_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d postgres"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -36,4 +57,5 @@ services:
       - ./logs:/logs:ro                    # the applications write here, Splunk only reads
 
 volumes:
-  postgres_data:
+  postgres19_data:
+  postgres_graph_data:

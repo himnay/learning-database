@@ -25,7 +25,7 @@ class ApiErrorIT {
 
     @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19beta3");
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19");
 
     MockMvc mvc;
 
