@@ -73,8 +73,7 @@ All objects live in the dedicated **`graph` schema** of the `postgres` database.
 
 ```bash
 # 1. Start PostgreSQL 19beta3 (from the repository root)
-docker compose stop postgres              # both databases use port 5432
-docker compose up -d postgres-graph
+docker compose up -d postgres-graph       # on port 5433
 
 # 2. Run this module (Flyway creates tables, seed data and both property graphs)
 mvn -pl database-graph spring-boot:run

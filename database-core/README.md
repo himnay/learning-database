@@ -60,7 +60,7 @@ This module answers such questions with code you can run:
 - **The Spring Data JPA topics** ([section 5](#5-spring-data-jpa-concepts)) each have an entity, repository or service in `src/main/java`.
 - **REST endpoints** ([section 8](#8-rest-api-endpoints)) call those classes. Hibernate's SQL is printed to the log, so you can watch what every call does.
 
-The tables live in the `public` schema of the `postgres` database, on PostgreSQL 19. Nothing here needs more than PostgreSQL 14. The sibling module [`database-graph`](../database-graph/README.md) has its own container.
+The tables live in the `database_core` schema of the `postgres` database, on PostgreSQL 19. Nothing here needs more than PostgreSQL 14. The sibling module [`database-graph`](../database-graph/README.md) has its own container.
 
 ### <span style="color:hsl(122,80%,58%)">Architecture at a glance</span>
 
@@ -77,7 +77,7 @@ You need JDK 27, Maven 3.9+ and Docker.
 
 ```bash
 # 1. Start PostgreSQL (from the repository root)
-docker compose up -d
+docker compose -f docker-compose.postgres.yml up -d --wait
 
 # 2. Run the application; Flyway creates and fills the tables
 mvn -pl database-core spring-boot:run
@@ -98,7 +98,7 @@ To try the SQL problems, open `interview-queries.sql` in any SQL client. [Sectio
 ```
 learning-database/
 │
-├── docker-compose.yml                    ← PostgreSQL 19 (and 19beta3 for database-graph)
+├── docker-compose.postgres.yml           ← PostgreSQL 19, shared by all projects
 ├── interview-queries.sql                 ← all 10 interview queries, ready to run
 ├── insomnia-collection.json              ← every REST endpoint below, ready to import
 ├── pom.xml                               ← parent aggregator POM
@@ -1664,16 +1664,16 @@ Any client works, such as DBeaver or DataGrip. On the command line, from the rep
 
 ```bash
 # with a local psql
-psql -h localhost -p 5432 -U admin -d postgres
+PGOPTIONS='-c search_path=database_core' psql -h localhost -p 5432 -U admin -d postgres
 
 # or with the one inside the container
-docker exec -it learning-db-postgres psql -U admin -d postgres
+docker exec -it -e PGOPTIONS='-c search_path=database_core' shared-postgres psql -U admin -d postgres
 ```
 
 In `psql`, `\dt` lists the tables. This runs all interview queries at once:
 
 ```bash
-docker exec -i learning-db-postgres psql -U admin -d postgres < interview-queries.sql
+docker exec -i -e PGOPTIONS='-c search_path=database_core' shared-postgres psql -U admin -d postgres < interview-queries.sql
 ```
 
 ---

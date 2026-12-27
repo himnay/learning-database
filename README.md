@@ -2,7 +2,7 @@
 
 <img src="image/spring-logo.png" alt="Spring" width="70"/> <img src="image/postgresql-logo.png" alt="PostgreSQL" width="70"/>
 
-Two small **Spring Boot + PostgreSQL** applications to learn from: one about SQL and Spring Data JPA, one about graph queries in SQL. Each module has its own PostgreSQL container (started with Docker Compose), schema, Flyway migrations and README.
+Two small **Spring Boot + PostgreSQL** applications to learn from: one about SQL and Spring Data JPA, one about graph queries in SQL. Each module has its own PostgreSQL (started with Docker Compose), schema, Flyway migrations and README.
 
 ![Architecture diagram](image/architecture-diagram.png)
 
@@ -26,12 +26,12 @@ Two small **Spring Boot + PostgreSQL** applications to learn from: one about SQL
 <!-- title: Modules -->
 | Module | Port | Schema | What it covers |
 |---|---|---|---|
-| [database-core](database-core/README.md) | 8080 | `public` | Ten SQL interview problems (window functions, pivot, Nth-highest salary …) and Spring Data JPA in practice: mapping, fetching, projections, paging, soft delete, locking, [`@Transactional`][Transactional], JDBC and the connection pool |
+| [database-core](database-core/README.md) | 8080 | `database_core` | Ten SQL interview problems (window functions, pivot, Nth-highest salary …) and Spring Data JPA in practice: mapping, fetching, projections, paging, soft delete, locking, [`@Transactional`][Transactional], JDBC and the connection pool |
 | [database-graph](database-graph/README.md) | 8081 | `graph` | **SQL/PGQ** property graphs: `CREATE PROPERTY GRAPH`, `GRAPH_TABLE` / `MATCH` patterns, several vertex types and labels, edge properties, and recursive CTEs for paths of open length |
 
 </details>
 
-> ⚠️ `database-core` runs on `postgres:19`, `database-graph` on `postgres:19beta3`; keep the second one there. SQL/PGQ was [removed in 19beta4](https://www.postgresql.org/about/news/postgresql-19-beta-4-released-3386/) (September 2026) and is not in PostgreSQL 19, so `database-graph` doesn't start on any later version. Both containers use port 5432, so run one at a time.
+> ⚠️ `database-core` runs on `postgres:19`, `database-graph` on `postgres:19beta3`; keep the second one there. SQL/PGQ was [removed in 19beta4](https://www.postgresql.org/about/news/postgresql-19-beta-4-released-3386/) (September 2026) and is not in PostgreSQL 19, so `database-graph` doesn't start on any later version. `database-graph` has a container of its own on port 5433.
 
 <a id="2-quick-start"></a>
 ## <span style="color:hsl(65,80%,50%)">2. 🚀 <a name="h-02-quick-start"><img src="images/icons/heading/README/02-quick-start.svg" height="36" align="middle" alt="Quick Start"></a></span>
@@ -43,14 +43,15 @@ You need JDK 27, Maven 3.9+ and Docker.
 mvn clean verify
 
 # 2. Run database-core on PostgreSQL 19 (Flyway migrates its schema automatically)
-docker compose up -d
+docker compose -f docker-compose.postgres.yml up -d --wait
 mvn -pl database-core spring-boot:run     # http://localhost:8080
 
 # 3. Or run database-graph on PostgreSQL 19beta3
-docker compose stop postgres              # both databases use port 5432
-docker compose up -d postgres-graph
+docker compose up -d postgres-graph       # on port 5433
 mvn -pl database-graph spring-boot:run    # http://localhost:8081
 ```
+
+The database is a PostgreSQL container that all my projects share (`docker-compose.postgres.yml`, the same file in every repo). If it runs already, the command changes nothing. The tables of this project are in the schema `database_core`.
 
 <a id="logs-in-splunk"></a>
 ### <span style="color:hsl(100,80%,45%)">Logs in Splunk</span>
@@ -79,7 +80,7 @@ Splunk reads the folder `logs` of this repo. `mvn spring-boot:run` always writes
 | Property | Value        |
 |----------|--------------|
 | Host     | `localhost`  |
-| Port     | `5432` |
+| Port     | `5432`, or `5433` for `database-graph` |
 | Database | `postgres`   |
 | Username | `admin`      |
 | Password | `admin`      |
@@ -91,7 +92,8 @@ Splunk reads the folder `logs` of this repo. `mvn spring-boot:run` always writes
 
 ```
 learning-database/
-├── docker-compose.yml       ← PostgreSQL 19 for database-core, 19beta3 for database-graph
+├── docker-compose.postgres.yml ← PostgreSQL 19 for database-core, shared by all projects
+├── docker-compose.yml       ← PostgreSQL 19beta3 for database-graph
 ├── interview-queries.sql    ← ready-to-run SQL for database-core
 ├── insomnia-collection.json ← every REST endpoint, ready to import into Insomnia
 ├── image/                   ← shared README assets

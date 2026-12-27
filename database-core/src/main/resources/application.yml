@@ -8,6 +8,7 @@ spring:
     password: ${POSTGRES_PASSWORD:admin}
     driver-class-name: org.postgresql.Driver
     hikari:
+      schema: database_core   # own schema: other projects use the same database
       pool-name: learning-db-pool
       maximum-pool-size: 10           # max concurrent DB connections
       minimum-idle: 2                 # keep at least 2 alive at all times
@@ -34,6 +35,7 @@ spring:
         generate_statistics: false    # set to true to see query counts in logs (dev only)
 
   flyway:
+    default-schema: database_core   # Flyway creates it at the first start
     enabled: true
     locations: classpath:db/migration
     baseline-on-migrate: true
