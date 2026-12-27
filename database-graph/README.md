@@ -33,10 +33,17 @@ This module of the [learning-database](../README.md) project shows it in Postgre
 
 The PostgreSQL 19 betas (up to 19beta3) add two SQL constructs:
 
+<img src="images/tables/README/the-postgresql-19-betas-up-to-19beta3-add-two-sql.webp" width="700" alt="Table: The PostgreSQL 19 betas (up to 19beta3) add two SQL constructs (CREATE PROPERTY GRAPH, GRAPH_TABLE (...))">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: The PostgreSQL 19 betas (up to 19beta3) add two SQL constructs -->
 | Construct               | Purpose                                                               |
 |-------------------------|-----------------------------------------------------------------------|
 | `CREATE PROPERTY GRAPH` | Defines a graph **as metadata** on top of existing tables             |
 | `GRAPH_TABLE (...)`     | Queries that graph with Cypher-like `MATCH` patterns inside plain SQL |
+
+</details>
 
 Key design principles:
 
@@ -47,19 +54,27 @@ Key design principles:
 
 Two graphs are built in this module:
 
+<img src="images/tables/README/two-graphs-are-built-in-this-module.webp" width="700" alt="Table: Two graphs are built in this module (social, myshop)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Two graphs are built in this module -->
 | Graph    | Migrations | Shape                                                                                                                   |
 |----------|------------|-------------------------------------------------------------------------------------------------------------------------|
 | `social` | `V1`, `V2` | Homogeneous: `person` vertices, `knows` edges — "friends of friends"                                                    |
 | `myshop` | `V3`, `V4` | Heterogeneous: `customer` / `"order"` / `product` / `employee` vertices; `has_placed` / `contains` / `related_to` edges |
 
-All objects live in the dedicated **`graph` schema** of `learningdb`, so this module never collides with `database-core` (which owns `public`).
+</details>
+
+All objects live in the dedicated **`graph` schema** of the `postgres` database. The module has its own container (`postgres-graph`), separate from the one of `database-core`.
 
 <a id="2-quick-start"></a>
 ## <span style="color:hsl(155,80%,58%)">2. 🚀 <a name="h-02-quick-start"><img src="images/icons/heading/README/02-quick-start.svg" height="36" align="middle" alt="Quick Start"></a></span>
 
 ```bash
 # 1. Start PostgreSQL 19beta3 (from the repository root)
-docker compose up -d
+docker compose stop postgres              # both databases use port 5432
+docker compose up -d postgres-graph
 
 # 2. Run this module (Flyway creates tables, seed data and both property graphs)
 mvn -pl database-graph spring-boot:run
@@ -68,7 +83,7 @@ mvn -pl database-graph spring-boot:run
 curl "http://localhost:8081/api/graph/social/friends-of-friends?name=Alice"
 ```
 
-To run the SQL snippets below by hand, open `docker exec -it learning-db-postgres psql -U postgres -d learningdb` and first `SET search_path = graph;` — every object of this module lives in the `graph` schema.
+To run the SQL snippets below by hand, open `docker exec -it learning-db-postgres-graph psql -U admin -d postgres` and first `SET search_path = graph;` — every object of this module lives in the `graph` schema.
 
 <a id="3-module-structure"></a>
 ## <span style="color:hsl(292,80%,58%)">3. 🏗️ <a name="h-03-module-structure"><img src="images/icons/heading/README/03-module-structure.svg" height="36" align="middle" alt="Module Structure"></a></span>
@@ -233,11 +248,18 @@ ORDER BY a, c, via;
 <a id="7-edge-directions"></a>
 ## <span style="color:hsl(122,80%,58%)">7. ↔️ <a name="h-07-edge-directions"><img src="images/icons/heading/README/07-edge-directions.svg" height="36" align="middle" alt="Edge Directions"></a></span>
 
+<img src="images/tables/README/edge-directions.webp" width="700" alt="Table: Edge Directions ((a)-[IS knows]-&gt;(b), (a)&lt;-[IS knows]-(b), (a)-[IS knows]-(b))">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Edge Directions -->
 | Pattern               | Meaning                                                  |
 |-----------------------|----------------------------------------------------------|
 | `(a)-[IS knows]->(b)` | Follow edge in declared direction (source → destination) |
 | `(a)<-[IS knows]-(b)` | Follow edge backwards (who points *at* `a`)              |
 | `(a)-[IS knows]-(b)`  | Undirected — match the edge either way                   |
+
+</details>
 
 See `SocialGraphService.whoIsKnownBy()` and `.connections()` for both variants.
 
@@ -357,7 +379,7 @@ So a graph query is exactly as fast as the joins you would have written by hand.
 
 > ⚠️ **SQL/PGQ is not in PostgreSQL 19.** It was reverted in 19beta4 ([announcement](https://www.postgresql.org/about/news/postgresql-19-beta-4-released-3386/), 2026-09-24); the earliest release that could bring it back is PostgreSQL 20. On PostgreSQL 19.0 `CREATE PROPERTY GRAPH` fails with `syntax error at or near "PROPERTY"`.
 
-This project therefore pins `postgres:19beta3`, the last version that has the feature. Data directories don't carry over between betas, so moving the container to another version needs `pg_dump`/`pg_upgrade` or a fresh volume.
+This module therefore pins `postgres:19beta3`, the last version that has the feature. Data directories don't carry over between betas, so moving the container to another version needs `pg_dump`/`pg_upgrade` or a fresh volume.
 
 What the betas can and cannot do:
 
@@ -388,6 +410,11 @@ ORDER BY depth, name;
 <a id="12-rest-endpoints"></a>
 ## <span style="color:hsl(90,80%,58%)">12. 🌐 <a name="h-12-rest-endpoints"><img src="images/icons/heading/README/12-rest-endpoints.svg" height="36" align="middle" alt="REST Endpoints"></a></span>
 
+<img src="images/tables/README/rest-endpoints.webp" width="860" alt="Table: REST Endpoints (GET /api/graph/social/persons, GET /api/graph/social/knows, GET /api/graph/social/friends-of-friends?name=Alice, GET /api/graph/social/known-by?name=Alice, GET …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: REST Endpoints -->
 | Endpoint                                                                          | Demonstrates                              |
 |-----------------------------------------------------------------------------------|-------------------------------------------|
 | `GET /api/graph/social/persons`                                                   | Simplest vertex-only `MATCH`              |
@@ -402,6 +429,8 @@ ORDER BY depth, name;
 | `GET /api/graph/shop/persons`                                                     | Multi-label match across two tables       |
 | `GET /api/graph/shop/recommendations?product=Wireless%20Headphones&minWeight=0.5` | Weighted self-edge, edge-property filter  |
 | `GET /api/graph/shop/top-customers`                                               | `GRAPH_TABLE` inside CTE + aggregation    |
+
+</details>
 
 <!-- Library classes mentioned above, linked to their source at the versions this project builds with. -->
 

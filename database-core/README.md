@@ -60,7 +60,7 @@ This module answers such questions with code you can run:
 - **The Spring Data JPA topics** ([section 5](#5-spring-data-jpa-concepts)) each have an entity, repository or service in `src/main/java`.
 - **REST endpoints** ([section 8](#8-rest-api-endpoints)) call those classes. Hibernate's SQL is printed to the log, so you can watch what every call does.
 
-The tables live in the `public` schema of the shared `learningdb` database. Nothing here needs more than PostgreSQL 14. The container is a PostgreSQL 19 beta only because of the sibling module [`database-graph`](../database-graph/README.md), which has its own `graph` schema.
+The tables live in the `public` schema of the `postgres` database, on PostgreSQL 19. Nothing here needs more than PostgreSQL 14. The sibling module [`database-graph`](../database-graph/README.md) has its own container.
 
 ### <span style="color:hsl(122,80%,58%)">Architecture at a glance</span>
 
@@ -98,7 +98,7 @@ To try the SQL problems, open `interview-queries.sql` in any SQL client. [Sectio
 ```
 learning-database/
 │
-├── docker-compose.yml                    ← PostgreSQL 19beta3 (shared by all modules)
+├── docker-compose.yml                    ← PostgreSQL 19 (and 19beta3 for database-graph)
 ├── interview-queries.sql                 ← all 10 interview queries, ready to run
 ├── insomnia-collection.json              ← every REST endpoint below, ready to import
 ├── pom.xml                               ← parent aggregator POM
@@ -167,6 +167,11 @@ On each start, before the application accepts requests, Flyway does this:
 
 It records each file with a checksum in the table `flyway_schema_history`. The checksum is why **an applied migration must never be edited**, not even its comments. You correct a mistake with a new migration. V12 and V15 do exactly that.
 
+<img src="images/tables/README/flyway-migrations.webp" width="787" alt="Table: Flyway Migrations (V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Flyway Migrations -->
 | Version | File                                  | What it does                                                                                                                                       |
 |---------|---------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
 | V1      | `create_departments.sql`              | `departments` table + 4 rows                                                                                                                       |
@@ -184,6 +189,8 @@ It records each file with a checksum in the table `flyway_schema_history`. The c
 | V13     | `dept_stats_procedure.sql`            | `proc_dept_salary_stats`, a real `PROCEDURE` with 1 `IN` and 3 `OUT` parameters                                                                     |
 | V14     | `employee_version_column.sql`         | `version` column on `employees` for optimistic locking                                                                                             |
 | V15     | `priority_default_and_delivery_seed.sql` | Column default of `product.priority` (and the rows that got it) in lowercase too; a fourth rating for Sushi Star, so that Q10 has an answer                                |
+
+</details>
 
 Hibernate's own table creation is switched off (`ddl-auto: none`), because two tools changing one schema would drift apart. Whether the entities still match the migrated tables is checked by [`SchemaIT`](src/test/java/com/learning/database/SchemaIT.java).
 
@@ -256,11 +263,18 @@ The same order explains two more classic questions. A column alias from `SELECT`
 
 The three ranking functions differ only when two rows are equal:
 
+<img src="images/tables/README/the-three-ranking-functions-differ-only-when-two-r.webp" width="700" alt="Table: The three ranking functions differ only when two rows are equal (ROW_NUMBER(), RANK(), DENSE_RANK())">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: The three ranking functions differ only when two rows are equal -->
 | Function       | Rows with equal values                | Next number after a tie |
 |----------------|---------------------------------------|-------------------------|
 | `ROW_NUMBER()` | different numbers, in arbitrary order | continues               |
 | `RANK()`       | same number                           | skips (1, 2, 2, **4**)  |
 | `DENSE_RANK()` | same number                           | no gap (1, 2, 2, **3**) |
+
+</details>
 
 The table `emp_test` has such a tie on purpose: B and C both earn 4000.
 
@@ -477,11 +491,18 @@ In a database, a relationship is a foreign key in **one** of the two tables. In 
 
 Only the owning side is written to the database. If you set the reference on the inverse side alone, nothing is saved and no error appears. That is why entities have small helper methods that set both, such as [`CustomerEntity.addOrder`](src/main/java/com/learning/database/relationship/entity/CustomerEntity.java). The foreign key columns are drawn in [section 6](#6-database-schema-overview).
 
+<img src="images/tables/README/relationships.webp" width="700" alt="Table: Relationships (@OneToOne, @OneToMany / @ManyToOne, @ManyToMany)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Relationships -->
 | Relationship | Example | Foreign key (owning side) | Inverse side |
 |---|---|---|---|
 | [`@OneToOne`][OneToOne] | user – address | `jpa_user.address_id` | `AddressEntity.user` |
 | [`@OneToMany`][OneToMany] / [`@ManyToOne`][ManyToOne] | customer – orders, department – employees | always in the "many" table: `jpa_order.customer_id`, `employees.dept_id` | the collection |
 | [`@ManyToMany`][ManyToMany] | students – courses | a third table, `jpa_student_course` | the side with `mappedBy` |
+
+</details>
 
 #### <span style="color:hsl(77,80%,58%)">One to one</span>
 
@@ -545,6 +566,11 @@ If the pair needs data of its own, such as an enrolment date, map the join table
 
 Saving a customer should save the new orders in it as well. `cascade` says which operations on the parent are passed on to its children:
 
+<img src="images/tables/README/cascade-and-orphan-removal.webp" width="700" alt="Table: Cascade and orphan removal (PERSIST, MERGE, REMOVE, REFRESH, DETACH, ALL)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Cascade and orphan removal -->
 | [`CascadeType`][CascadeType] | Passed on to the children |
 |---|---|
 | `PERSIST` | saving a new parent |
@@ -554,14 +580,22 @@ Saving a customer should save the new orders in it as well. `cascade` says which
 | `DETACH` | removing the parent from the persistence context |
 | `ALL` | all of these |
 
+</details>
+
 Use `ALL` only when the children belong to one parent, as orders belong to a customer. On a many-to-many relationship, `REMOVE` (and so `ALL`) would delete a student's courses together with the student, although others attend them too.
 
 `orphanRemoval = true` covers another case: the parent stays, but a child is taken out of its collection.
+
+<img src="images/tables/README/cascadetype-remove-orphanremoval-true.webp" width="700" alt="Table: CascadeType.REMOVE, orphanRemoval = true (Triggered by, Deletes)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
 
 | | `CascadeType.REMOVE` | `orphanRemoval = true` |
 |---|---|---|
 | Triggered by | deleting the parent | removing a child from the parent's collection |
 | Deletes | all its children | that one child |
+
+</details>
 
 ```java
 // inside a transaction
@@ -618,12 +652,19 @@ Java has class hierarchies, a relational database has only tables. JPA offers fo
 
 <img src="images/diagrams/readme-04-inheritance.jpg" width="859" alt="Inheritance">
 
+<img src="images/tables/README/inheritance.webp" width="700" alt="Table: Inheritance (@MappedSuperclass, SINGLE_TABLE, JOINED, TABLE_PER_CLASS)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Inheritance -->
 | Strategy | Tables | A query for the parent type | Subclass columns `NOT NULL`? |
 |---|---|---|---|
 | [`@MappedSuperclass`][MappedSuperclass] | one per subclass | not possible | yes |
 | `SINGLE_TABLE` | one for all | one table, the fastest | not directly |
 | `JOINED` | parent + one per subclass | joins every child table | yes |
 | `TABLE_PER_CLASS` | one per subclass | `UNION ALL` over all of them | yes |
+
+</details>
 
 #### <span style="color:hsl(182,80%,58%)">@MappedSuperclass: shared fields only</span>
 
@@ -783,10 +824,17 @@ Both are only about the shape of the JSON. They don't load anything: a lazy coll
 
 Loading a department should not drag in all its employees, unless you need them. So every relationship has a fetch type:
 
+<img src="images/tables/README/fetching-and-the-n-1-problem.webp" width="700" alt="Table: Fetching and the N+1 problem (LAZY, EAGER)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Fetching and the N+1 problem -->
 | [`FetchType`][FetchType] | Related data is loaded | Default for |
 |---|---|---|
 | `LAZY` | on first access | [`@OneToMany`][OneToMany], [`@ManyToMany`][ManyToMany] |
 | `EAGER` | always, together with the entity | [`@ManyToOne`][ManyToOne], [`@OneToOne`][OneToOne] |
+
+</details>
 
 This project sets `LAZY` on the to-one relationships too, because an `EAGER` one can't be switched off again where you don't need it.
 
@@ -834,6 +882,10 @@ select … from employees where dept_id = any (?)     -- ? = [1, 2, 3, 4]
 
 **[`@Fetch(FetchMode.SUBSELECT)`][Fetch]** loads the collections of *all* departments from the original query, by repeating that query as a subselect. It is an alternative to `@BatchSize`, so choose one; a comment in `DepartmentEntity` shows where it would go.
 
+<img src="images/tables/README/remedy-extra-queries-for-n-parents-choose-it-when.webp" width="700" alt="Table: Remedy, Extra queries for N parents, Choose it when (none, JOIN FETCH, @EntityGraph, @BatchSize(size = 20), @Fetch(SUBSELECT))">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
 | Remedy | Extra queries for N parents | Choose it when |
 |---|---|---|
 | none | N | you rarely touch the collection |
@@ -841,6 +893,8 @@ select … from employees where dept_id = any (?)     -- ? = [1, 2, 3, 4]
 | `@EntityGraph` | 0 | the same, with a derived query method |
 | `@BatchSize(size = 20)` | N / 20, rounded up | you want a safety net for all queries |
 | `@Fetch(SUBSELECT)` | 1 | you usually need the collections of all parents |
+
+</details>
 
 A join repeats the department's columns for every employee. Fetching one collection that way is fine. Fetching two in the same query multiplies their rows.
 
@@ -942,12 +996,19 @@ employeeRepository.findAll(Example.of(probe, matcher));   // WHERE lower(first_n
 
 The [`ExampleMatcher`][ExampleMatcher] says how to compare. Fields that are `null` are ignored. That is the default, but watch out for primitive fields: an `int` in the entity is never `null` and would search for 0.
 
+<img src="images/tables/README/dynamic-queries-with-query-by-example.webp" width="700" alt="Table: Dynamic queries with Query By Example (withIgnoreCase(&quot;field&quot;), withStringMatcher(CONTAINING), withIgnorePaths(&quot;field&quot;), withIncludeNullValues())">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Dynamic queries with Query By Example -->
 | Matcher method | Effect |
 |---|---|
 | `withIgnoreCase("field")` | compare without upper and lower case |
 | `withStringMatcher(CONTAINING)` | `LIKE '%value%'` for all text fields |
 | `withIgnorePaths("field")` | leave this field out |
 | `withIncludeNullValues()` | a `null` field means `IS NULL` |
+
+</details>
 
 It can't express ranges ("price between 10 and 20"). For those, use a Specification.
 
@@ -958,6 +1019,11 @@ It can't express ranges ("price between 10 and 20"). For those, use a Specificat
 
 Nobody wants 100,000 rows at once. Spring Data offers three ways to return them in portions:
 
+<img src="images/tables/README/paging-page-slice-and-window.webp" width="700" alt="Table: Paging: Page, Slice and Window (Knows, Extra query, Finds its place by, Jump to page 7, Good for)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Paging: Page, Slice and Window -->
 | | [`Page`][Page] | [`Slice`][Slice] | [`Window`][Window] (keyset) |
 |---|---|---|---|
 | Knows | the total and whether there is more | whether there is more | whether there is more |
@@ -965,6 +1031,8 @@ Nobody wants 100,000 rows at once. Spring Data offers three ways to return them 
 | Finds its place by | skipping rows (`OFFSET`) | skipping rows | the last row you saw |
 | Jump to page 7 | yes | yes | no, only onwards |
 | Good for | "page 3 of 7" | "load more" | endless lists that change while you read |
+
+</details>
 
 ```java
 Page<EmployeeEntity>   findAll(Pageable pageable);
@@ -1016,11 +1084,18 @@ FETCH FIRST 11 ROWS ONLY
 
 **The first problem is not solved by this SQL alone.** With an index on `(salary DESC, emp_id)` you would expect PostgreSQL to jump straight to the cursor. But it can't turn this `OR` into a starting point. We measured it in the middle of a table with 200,000 rows:
 
+<img src="images/tables/README/the-two-problems-with-offset.webp" width="700" alt="Table: The two problems with OFFSET (OFFSET 100000, keyset, as Spring Data writes it, keyset, plus AND salary &lt;= ? (the cursor's salary))">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: The two problems with OFFSET -->
 | Query for 10 rows | Rows read and thrown away |
 |---|---|
 | `OFFSET 100000` | 100,000 |
 | keyset, as Spring Data writes it | 99,998 |
 | keyset, plus `AND salary <= ?` (the cursor's salary) | almost none |
+
+</details>
 
 The extra condition doesn't change the result, but it gives the index a place to start. For a large table, write the query yourself and add it. (The demo tables are small and have no such index.)
 
@@ -1059,6 +1134,11 @@ This works through entity events, so **SQL that doesn't go through an entity isn
 
 A soft delete keeps the row and only marks it: `deleted = true`. That is useful when people want things back or when other rows still refer to it. It takes two parts: turning `DELETE` into an `UPDATE`, and hiding the marked rows from queries. Hibernate offers three ways, and the module has one entity for each:
 
+<img src="images/tables/README/soft-delete.webp" width="700" alt="Table: Soft delete (Hides deleted rows, Can show deleted rows, Applies to findById, Turns DELETE into UPDATE, deleted is a field of the entity, Since Hibernate)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Soft delete -->
 | | [`@Filter`][Filter] (`ProductEntity`) | [`@SQLRestriction`][SQLRestriction] (`StockItemEntity`) | [`@SoftDelete`][SoftDelete] (`NoteEntity`) |
 |---|---|---|---|
 | Hides deleted rows | only while you enable it | always | always |
@@ -1067,6 +1147,8 @@ A soft delete keeps the row and only marks it: `deleted = true`. That is useful 
 | Turns `DELETE` into `UPDATE` | with `@SQLDelete` | with `@SQLDelete` | by itself |
 | `deleted` is a field of the entity | yes | yes | no, Hibernate manages the column |
 | Since Hibernate | – | 6.3 (replaces `@Where`) | 6.4 |
+
+</details>
 
 If deleted simply means gone, take `@SoftDelete`. It is one annotation:
 
@@ -1170,6 +1252,11 @@ The annotation has settings for four questions: what if there already is a trans
 
 #### <span style="color:hsl(189,80%,58%)">Propagation: is there already a transaction?</span>
 
+<img src="images/tables/README/propagation-is-there-already-a-transaction.webp" width="860" alt="Table: Propagation: is there already a transaction? (REQUIRED (default), REQUIRES_NEW, SUPPORTS, NOT_SUPPORTED, MANDATORY, NEVER, NESTED)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Propagation: is there already a transaction? -->
 | Propagation | Caller has a transaction | Caller has none |
 |---|---|---|
 | `REQUIRED` *(default)* | join it | start one |
@@ -1179,6 +1266,8 @@ The annotation has settings for four questions: what if there already is a trans
 | `MANDATORY` | join it | throw [`IllegalTransactionStateException`][IllegalTransactionStateException] |
 | `NEVER` | throw `IllegalTransactionStateException` | run without |
 | `NESTED` | set a savepoint and roll back only to that (**not with JPA**, see below) | start one |
+
+</details>
 
 `REQUIRED` is right almost always. The usual reason for `REQUIRES_NEW` is an audit entry: it should say what was attempted, *especially* if the attempt failed. In a joined transaction, the rollback would erase the entry as well.
 
@@ -1216,12 +1305,19 @@ If nobody else used the database, a transaction would never be surprised. The SQ
 
 The isolation level decides which of them you accept. The standard only sets a minimum, and **PostgreSQL is stricter than it has to be**:
 
+<img src="images/tables/README/isolation-what-may-it-see-of-others.webp" width="700" alt="Table: Isolation: what may it see of others? (READ_UNCOMMITTED, READ_COMMITTED (PostgreSQL's default), REPEATABLE_READ, SERIALIZABLE)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Isolation: what may it see of others? -->
 | Level | Dirty read | Non-repeatable read | Phantom read |
 |---|---|---|---|
 | `READ_UNCOMMITTED` | allowed, but never in PostgreSQL | possible | possible |
 | `READ_COMMITTED` *(PostgreSQL's default)* | no | possible | possible |
 | `REPEATABLE_READ` | no | no | allowed, but never in PostgreSQL |
 | `SERIALIZABLE` | no | no | no |
+
+</details>
 
 PostgreSQL treats the first two levels the same. For `REPEATABLE_READ`, it gives the whole transaction one snapshot of the database, so nothing new can appear in it.
 
@@ -1307,12 +1403,19 @@ Two variants of the lock are worth knowing:
 
 #### <span style="color:hsl(72,80%,58%)">Which one?</span>
 
+<img src="images/tables/README/which-one.webp" width="700" alt="Table: Which one? (On a conflict, Cost without a conflict, Good for, Watch out for)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Which one? -->
 | | Optimistic (`@Version`) | Pessimistic (`@Lock`) |
 |---|---|---|
 | On a conflict | the later one fails and must retry | the later one waits |
 | Cost without a conflict | almost none | a lock and an open transaction |
 | Good for | most web applications, few conflicts | many writers on one row, such as a stock counter |
 | Watch out for | handling the exception | long transactions and deadlocks |
+
+</details>
 
 Start with `@Version` on every entity that people can edit. Add a lock where conflicts are frequent.
 
@@ -1323,11 +1426,18 @@ Start with `@Version` on every entity that people can edit. Add a lock where con
 
 Sometimes the logic already lives in the database. PostgreSQL distinguishes two things, and you call them differently:
 
+<img src="images/tables/README/functions-and-stored-procedures.webp" width="700" alt="Table: Functions and stored procedures (Call, Result, Here)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Functions and stored procedures -->
 | | Function | Procedure |
 |---|---|---|
 | Call | `SELECT get_total_employees()` | `CALL proc_dept_salary_stats(...)` |
 | Result | a return value | `OUT` parameters |
 | Here | `get_total_employees`, `get_employee_count_by_dept`, `get_dept_salary_stats` (V9) | `proc_dept_salary_stats` (V13) |
+
+</details>
 
 For a **function**, a native query in the repository is all you need. For example:
 
@@ -1374,11 +1484,18 @@ Reports, bulk loads and hand-tuned queries gain little from entities. [`JdbcTemp
 
 You tell it what to do with the rows by passing one of three callbacks:
 
+<img src="images/tables/README/you-tell-it-what-to-do-with-the-rows-by-passing-on.webp" width="700" alt="Table: You tell it what to do with the rows by passing one of three callbacks (RowMapper, ResultSetExtractor, RowCallbackHandler)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: You tell it what to do with the rows by passing one of three callbacks -->
 | Callback | You handle | You get | Use it for |
 |---|---|---|---|
 | [`RowMapper`][RowMapper] | one row at a time | a `List` | almost everything |
 | [`ResultSetExtractor`][ResultSetExtractor] | the whole result | one object of your choice | grouping rows, such as a map of department to employees |
 | [`RowCallbackHandler`][RowCallbackHandler] | one row at a time | nothing | writing rows to a file without collecting them |
+
+</details>
 
 ```java
 RowMapper<EmployeeRow> mapper = (rs, rowNum) -> new EmployeeRow(
@@ -1472,6 +1589,11 @@ Opening a connection to PostgreSQL is slow compared to a simple query: there is 
 
 `close()` on a pooled connection only gives it back. The settings from `application.yml`:
 
+<img src="images/tables/README/the-connection-pool.webp" width="700" alt="Table: The connection pool (maximum-pool-size, minimum-idle, idle-timeout, max-lifetime, connection-timeout, leak-detection-threshold)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: The connection pool -->
 | `spring.datasource.hikari.*` | Here | Meaning |
 |---|---|---|
 | `maximum-pool-size` | 10 | never more connections than this |
@@ -1480,6 +1602,8 @@ Opening a connection to PostgreSQL is slow compared to a simple query: there is 
 | `max-lifetime` | 30 min | replace a connection at this age, but never while it is in use |
 | `connection-timeout` | 20 s | how long a request waits for a connection before it fails |
 | `leak-detection-threshold` | 5 s | log a warning if a connection is not returned within this time |
+
+</details>
 
 The last one finds **leaks**. A connection that is never closed is lost to the pool. After 10 of them, every request waits 20 seconds and fails. The warning contains the stack trace of the code that borrowed the connection. `JdbcTemplate` and JPA return theirs by themselves, so in practice the cause is hand-written JDBC, or not a leak at all but a transaction that takes too long.
 
@@ -1521,28 +1645,35 @@ This is what the [migrations](#3-flyway-migrations) create, grouped by what each
 <a id="7-connect-to-the-database"></a>
 ## <span style="color:hsl(282,80%,58%)">7. 🗄️ <a name="h-07-connect-to-the-database"><img src="images/icons/heading/README/07-connect-to-the-database.svg" height="36" align="middle" alt="Connect to the Database"></a></span>
 
+<img src="images/tables/README/connect-to-the-database.webp" width="700" alt="Table: Connect to the Database (Host, Port, Database, User / password, JDBC URL)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Connect to the Database -->
 | Property | Value |
 |---|---|
 | Host | `localhost` |
-| Port | `5433` on your machine (5432 inside the container) |
-| Database | `learningdb` |
-| User / password | `postgres` / `postgres` |
-| JDBC URL | `jdbc:postgresql://localhost:5433/learningdb` |
+| Port | `5432` |
+| Database | `postgres` |
+| User / password | `admin` / `admin` |
+| JDBC URL | `jdbc:postgresql://localhost:5432/postgres` |
+
+</details>
 
 Any client works, such as DBeaver or DataGrip. On the command line, from the repository root:
 
 ```bash
 # with a local psql
-psql -h localhost -p 5433 -U postgres -d learningdb
+psql -h localhost -p 5432 -U admin -d postgres
 
 # or with the one inside the container
-docker exec -it learning-db-postgres psql -U postgres -d learningdb
+docker exec -it learning-db-postgres psql -U admin -d postgres
 ```
 
 In `psql`, `\dt` lists the tables. This runs all interview queries at once:
 
 ```bash
-docker exec -i learning-db-postgres psql -U postgres -d learningdb < interview-queries.sql
+docker exec -i learning-db-postgres psql -U admin -d postgres < interview-queries.sql
 ```
 
 ---
@@ -1556,6 +1687,11 @@ Requests that can't succeed are answered by [`ApiExceptionHandler`](src/main/jav
 
 ### <span style="color:hsl(197,80%,58%)">`/api/employees`: queries, projections, paging, locking, procedures</span>
 
+<img src="images/tables/README/api-employees-queries-projections-paging-locking-p.webp" width="678" alt="Table: Api/employees: queries, projections, paging, locking, procedures (GET /api/employees?page=&amp;size=, GET /api/employees/by-dept/{deptId}, GET /api/employees/top-earner, /top5?minSalary=, GET …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Api/employees: queries, projections, paging, locking, procedures -->
 | Endpoint | Demonstrates |
 |---|---|
 | `GET /api/employees?page=&size=` | [`Page`][Page] (data + `COUNT` query) with `@EntityGraph` ([5.9](#5-9), [5.13](#5-13)) |
@@ -1580,8 +1716,15 @@ Requests that can't succeed are answered by [`ApiExceptionHandler`](src/main/jav
 | `GET /api/employees/window-functions` | `ROW_NUMBER`, `RANK`, `DENSE_RANK`, `NTILE`, `LAG`, `LEAD` in one native query |
 | `GET /api/employees/exists?email=` | `existsBy…` |
 
+</details>
+
 ### <span style="color:hsl(334,80%,58%)">`/api/products`: Specification, soft delete, upsert, auditing</span>
 
+<img src="images/tables/README/api-products-specification-soft-delete-upsert-audi.webp" width="860" alt="Table: Api/products: Specification, soft delete, upsert, auditing (POST /api/products, GET /api/products/{id}, /exists?name=, GET /api/products/search?category=&amp;minPrice=&amp;maxPrice=&amp;keyword=, DELETE …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Api/products: Specification, soft delete, upsert, auditing -->
 | Endpoint | Demonstrates |
 |---|---|
 | `POST /api/products` | `save()`; the response shows the [audit fields](#5-14) and the version |
@@ -1596,16 +1739,30 @@ Requests that can't succeed are answered by [`ApiExceptionHandler`](src/main/jav
 | `DELETE /api/products/category/{category}`, `…/purge` | bulk soft delete, and really deleting the marked rows |
 | `POST /api/products/upsert?name=&price=&category=` | `ON CONFLICT` [upsert](#5-16); run it twice |
 
+</details>
+
 ### <span style="color:hsl(112,80%,58%)">`/api/soft-delete`: the styles that always hide deleted rows</span>
 
+<img src="images/tables/README/api-soft-delete-the-styles-that-always-hide-delete.webp" width="700" alt="Table: Api/soft-delete: the styles that always hide deleted rows (GET, POST /api/soft-delete/stock-items, DELETE …/{id}, PUT /api/soft-delete/stock-items/{id}/add-stock?qty=, GET, POST /api/soft-delete/notes, DELETE …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Api/soft-delete: the styles that always hide deleted rows -->
 | Endpoint | Demonstrates |
 |---|---|
 | `GET`, `POST /api/soft-delete/stock-items`, `DELETE …/{id}` | `@SQLDelete` + `@SQLRestriction` ([5.15](#5-15)) |
 | `PUT /api/soft-delete/stock-items/{id}/add-stock?qty=` | `UPDATE` without reading first |
 | `GET`, `POST /api/soft-delete/notes`, `DELETE …/{id}` | `@SoftDelete` ([5.15](#5-15)) |
 
+</details>
+
 ### <span style="color:hsl(249,80%,58%)">`/api/departments`, `/api/relationships`: associations</span>
 
+<img src="images/tables/README/api-departments-api-relationships-associations.webp" width="860" alt="Table: Api/departments, /api/relationships: associations (GET /api/departments, /{deptId}, GET /api/relationships/users, GET /api/relationships/customers/{id}, POST /api/relationships/customers, DELETE …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Api/departments, /api/relationships: associations -->
 | Endpoint | Demonstrates |
 |---|---|
 | `GET /api/departments`, `/{deptId}` | [`@OneToMany`](#5-2) with `JOIN FETCH` |
@@ -1618,8 +1775,15 @@ Requests that can't succeed are answered by [`ApiExceptionHandler`](src/main/jav
 | `GET /api/relationships/courses/enrollments` | `LEFT JOIN` + `COUNT` over the join table |
 | `GET /api/relationships/order-items/{orderId}/{productCode}` | lookup by [composite key](#5-4) |
 
+</details>
+
 ### <span style="color:hsl(27,80%,58%)">`/api/inheritance`: the four mapping strategies</span>
 
+<img src="images/tables/README/api-inheritance-the-four-mapping-strategies.webp" width="700" alt="Table: Api/inheritance: the four mapping strategies (GET /api/inheritance/vehicles, /vehicles/cars?brand=&amp;doors=, GET /api/inheritance/payments, /payments/above?amount=, GET /api/inheritance/animals, …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Api/inheritance: the four mapping strategies -->
 | Endpoint | Strategy ([5.5](#5-5)) |
 |---|---|
 | `GET /api/inheritance/vehicles`, `/vehicles/cars?brand=&doors=` | `SINGLE_TABLE`: all vehicles, or one subclass |
@@ -1627,8 +1791,15 @@ Requests that can't succeed are answered by [`ApiExceptionHandler`](src/main/jav
 | `GET /api/inheritance/animals`, `/animals/dogs?breed=` | `TABLE_PER_CLASS` |
 | `GET /api/inheritance/computers`, `/computers/by-os/{os}` | `@MappedSuperclass`: no query for the parent type |
 
+</details>
+
 ### <span style="color:hsl(164,80%,58%)">`/api/jdbc`: Spring JDBC</span>
 
+<img src="images/tables/README/api-jdbc-spring-jdbc.webp" width="700" alt="Table: Api/jdbc: Spring JDBC (GET /api/jdbc/employees, GET /api/jdbc/employees/by-department, GET /api/jdbc/employees/high-earners?minSalary=, GET /api/jdbc/employees/search?deptId=&amp;minSalary=, PUT …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Api/jdbc: Spring JDBC -->
 | Endpoint | Demonstrates ([5.20](#5-20)) |
 |---|---|
 | `GET /api/jdbc/employees` | `RowMapper` |
@@ -1640,8 +1811,15 @@ Requests that can't succeed are answered by [`ApiExceptionHandler`](src/main/jav
 | `PUT /api/jdbc/employees/salaries` (`{"1": 75000}`) | batch `UPDATE` |
 | `POST /api/jdbc/products/batch-upsert` (JSON array) | batch `ON CONFLICT` upsert |
 
+</details>
+
 ### <span style="color:hsl(302,80%,58%)">`/api/transactions`: @Transactional settings</span>
 
+<img src="images/tables/README/api-transactions-transactional-settings.webp" width="700" alt="Table: Api/transactions: @Transactional settings (GET /api/transactions/propagation/{type}, GET /api/transactions/isolation/{level}, POST /api/transactions/no-rollback/{empId}, GET /api/transactions/timeout, …)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Api/transactions: @Transactional settings -->
 | Endpoint | Demonstrates ([5.17](#5-17)) |
 |---|---|
 | `GET /api/transactions/propagation/{type}` | `required`, `requires-new`, `mandatory`, `supports`, `not-supported`, `never`, `nested`. The controller has no transaction, so `mandatory` reports an exception: that is the lesson |
@@ -1649,6 +1827,8 @@ Requests that can't succeed are answered by [`ApiExceptionHandler`](src/main/jav
 | `POST /api/transactions/no-rollback/{empId}` | `noRollbackFor`: an exception, and still a commit (use an id that doesn't exist) |
 | `GET /api/transactions/timeout`, `/read-only` | `timeout`, `readOnly` |
 | `POST /api/transactions/raise-with-audit?deptId=&multiplier=` | `REQUIRES_NEW` |
+
+</details>
 
 <!-- Library classes mentioned above, linked to their source at the versions this project builds with. -->
 

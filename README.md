@@ -2,7 +2,7 @@
 
 <img src="image/spring-logo.png" alt="Spring" width="70"/> <img src="image/postgresql-logo.png" alt="PostgreSQL" width="70"/>
 
-Two small **Spring Boot + PostgreSQL** applications to learn from: one about SQL and Spring Data JPA, one about graph queries in SQL. They share a database (`learningdb`, started with Docker Compose), but each module has its own schema, Flyway migrations and README.
+Two small **Spring Boot + PostgreSQL** applications to learn from: one about SQL and Spring Data JPA, one about graph queries in SQL. Each module has its own PostgreSQL container (started with Docker Compose), schema, Flyway migrations and README.
 
 ![Architecture diagram](image/architecture-diagram.png)
 
@@ -19,12 +19,19 @@ Two small **Spring Boot + PostgreSQL** applications to learn from: one about SQL
 <a id="1-modules"></a>
 ## <span style="color:hsl(287,80%,58%)">1. 📦 <a name="h-01-modules"><img src="images/icons/heading/README/01-modules.svg" height="36" align="middle" alt="Modules"></a></span>
 
+<img src="images/tables/README/modules.webp" width="700" alt="Table: Modules (database-core, database-graph)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Modules -->
 | Module | Port | Schema | What it covers |
 |---|---|---|---|
 | [database-core](database-core/README.md) | 8080 | `public` | Ten SQL interview problems (window functions, pivot, Nth-highest salary …) and Spring Data JPA in practice: mapping, fetching, projections, paging, soft delete, locking, [`@Transactional`][Transactional], JDBC and the connection pool |
 | [database-graph](database-graph/README.md) | 8081 | `graph` | **SQL/PGQ** property graphs: `CREATE PROPERTY GRAPH`, `GRAPH_TABLE` / `MATCH` patterns, several vertex types and labels, edge properties, and recursive CTEs for paths of open length |
 
-> ⚠️ Keep the image at `postgres:19beta3`. SQL/PGQ was [removed in 19beta4](https://www.postgresql.org/about/news/postgresql-19-beta-4-released-3386/) (September 2026) and is not in PostgreSQL 19, so `database-graph` doesn't start on any later version. `database-core` needs nothing newer than PostgreSQL 14.
+</details>
+
+> ⚠️ `database-core` runs on `postgres:19`, `database-graph` on `postgres:19beta3`; keep the second one there. SQL/PGQ was [removed in 19beta4](https://www.postgresql.org/about/news/postgresql-19-beta-4-released-3386/) (September 2026) and is not in PostgreSQL 19, so `database-graph` doesn't start on any later version. Both containers use port 5432, so run one at a time.
 
 <a id="2-quick-start"></a>
 ## <span style="color:hsl(65,80%,50%)">2. 🚀 <a name="h-02-quick-start"><img src="images/icons/heading/README/02-quick-start.svg" height="36" align="middle" alt="Quick Start"></a></span>
@@ -32,15 +39,17 @@ Two small **Spring Boot + PostgreSQL** applications to learn from: one about SQL
 You need JDK 27, Maven 3.9+ and Docker.
 
 ```bash
-# 1. Start PostgreSQL 19beta3 (shared by all modules)
-docker compose up -d
-
-# 2. Build and test everything (the tests start their own database)
+# 1. Build and test everything (the tests start their own database)
 mvn clean verify
 
-# 3. Run a module (Flyway migrates its schema automatically)
-mvn -pl database-core  spring-boot:run   # http://localhost:8080
-mvn -pl database-graph spring-boot:run   # http://localhost:8081
+# 2. Run database-core on PostgreSQL 19 (Flyway migrates its schema automatically)
+docker compose up -d
+mvn -pl database-core spring-boot:run     # http://localhost:8080
+
+# 3. Or run database-graph on PostgreSQL 19beta3
+docker compose stop postgres              # both databases use port 5432
+docker compose up -d postgres-graph
+mvn -pl database-graph spring-boot:run    # http://localhost:8081
 ```
 
 <a id="logs-in-splunk"></a>
@@ -62,20 +71,27 @@ Splunk reads the folder `logs` of this repo. `mvn spring-boot:run` always writes
 <a id="3-database-connection"></a>
 ## <span style="color:hsl(202,80%,58%)">3. 🔌 <a name="h-03-database-connection"><img src="images/icons/heading/README/03-database-connection.svg" height="36" align="middle" alt="Database Connection"></a></span>
 
+<img src="images/tables/README/database-connection.webp" width="700" alt="Table: Database Connection (Host, Port, Database, Username, Password)">
+
+<details><summary>Table as text (to search, copy and use the links)</summary>
+
+<!-- title: Database Connection -->
 | Property | Value        |
 |----------|--------------|
 | Host     | `localhost`  |
-| Port     | `5433` (host; container 5432) |
-| Database | `learningdb` |
-| Username | `postgres`   |
-| Password | `postgres`   |
+| Port     | `5432` |
+| Database | `postgres`   |
+| Username | `admin`      |
+| Password | `admin`      |
+
+</details>
 
 <a id="4-repository-layout"></a>
 ## <span style="color:hsl(340,80%,58%)">4. 🏗️ <a name="h-04-repository-layout"><img src="images/icons/heading/README/04-repository-layout.svg" height="36" align="middle" alt="Repository Layout"></a></span>
 
 ```
 learning-database/
-├── docker-compose.yml       ← PostgreSQL 19beta3 container (pinned: 19beta4 dropped SQL/PGQ)
+├── docker-compose.yml       ← PostgreSQL 19 for database-core, 19beta3 for database-graph
 ├── interview-queries.sql    ← ready-to-run SQL for database-core
 ├── insomnia-collection.json ← every REST endpoint, ready to import into Insomnia
 ├── image/                   ← shared README assets
