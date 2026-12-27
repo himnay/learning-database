@@ -76,13 +76,10 @@ A simple read goes from the controller straight to a repository. Where several s
 You need JDK 27, Maven 3.9+ and Docker.
 
 ```bash
-# 1. Start PostgreSQL (from the repository root)
-docker compose -f docker-compose.postgres.yml up -d --wait
-
-# 2. Run the application; Flyway creates and fills the tables
+# 1. Run the application (from the repository root); Flyway creates and fills the tables
 mvn -pl database-core spring-boot:run
 
-# 3. Try it
+# 2. Try it
 curl "http://localhost:8080/api/employees/top-earner"
 ```
 
@@ -98,7 +95,6 @@ To try the SQL problems, open `interview-queries.sql` in any SQL client. [Sectio
 ```
 learning-database/
 │
-├── docker-compose.postgres.yml           ← PostgreSQL 19, shared by all projects
 ├── interview-queries.sql                 ← all 10 interview queries, ready to run
 ├── insomnia-collection.json              ← every REST endpoint below, ready to import
 ├── pom.xml                               ← parent aggregator POM
@@ -1665,15 +1661,12 @@ Any client works, such as DBeaver or DataGrip. On the command line, from the rep
 ```bash
 # with a local psql
 PGOPTIONS='-c search_path=database_core' psql -h localhost -p 5432 -U admin -d postgres
-
-# or with the one inside the container
-docker exec -it -e PGOPTIONS='-c search_path=database_core' shared-postgres psql -U admin -d postgres
 ```
 
 In `psql`, `\dt` lists the tables. This runs all interview queries at once:
 
 ```bash
-docker exec -i -e PGOPTIONS='-c search_path=database_core' shared-postgres psql -U admin -d postgres < interview-queries.sql
+PGOPTIONS='-c search_path=database_core' PGPASSWORD=admin psql -h localhost -U admin -d postgres < interview-queries.sql
 ```
 
 ---

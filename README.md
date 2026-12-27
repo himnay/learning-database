@@ -43,7 +43,6 @@ You need JDK 27, Maven 3.9+ and Docker.
 mvn clean verify
 
 # 2. Run database-core on PostgreSQL 19 (Flyway migrates its schema automatically)
-docker compose -f docker-compose.postgres.yml up -d --wait
 mvn -pl database-core spring-boot:run     # http://localhost:8080
 
 # 3. Or run database-graph on PostgreSQL 19beta3
@@ -51,7 +50,7 @@ docker compose up -d postgres-graph       # on port 5433
 mvn -pl database-graph spring-boot:run    # http://localhost:8081
 ```
 
-The database is a PostgreSQL container that all my projects share (`docker-compose.postgres.yml`, the same file in every repo). If it runs already, the command changes nothing. The tables of this project are in the schema `database_core`.
+The database is the PostgreSQL 19 installed on the machine itself: `localhost:5432`, database `postgres`, user and password `admin`. All my projects share it, and the tables of this one are in the schema `database_core`. On a new machine, [install PostgreSQL](https://www.postgresql.org/download/) and create the user with `sudo -u postgres psql -c "create role admin superuser login password 'admin'"`.
 
 <a id="logs-in-splunk"></a>
 ### <span style="color:hsl(100,80%,45%)">Logs in Splunk</span>
@@ -92,7 +91,6 @@ Splunk reads the folder `logs` of this repo. `mvn spring-boot:run` always writes
 
 ```
 learning-database/
-├── docker-compose.postgres.yml ← PostgreSQL 19 for database-core, shared by all projects
 ├── docker-compose.yml       ← PostgreSQL 19beta3 for database-graph
 ├── interview-queries.sql    ← ready-to-run SQL for database-core
 ├── insomnia-collection.json ← every REST endpoint, ready to import into Insomnia

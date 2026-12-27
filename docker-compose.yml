@@ -1,5 +1,5 @@
 
-# database-core uses the shared PostgreSQL in docker-compose.postgres.yml.
+# database-core uses the PostgreSQL installed on the machine, localhost:5432.
 # database-graph: jdbc:postgresql://localhost:5433/postgres (admin / admin)
 services:
   # ── for database-graph ── docker compose up -d postgres-graph
